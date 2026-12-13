@@ -1,6 +1,19 @@
 import { useState } from "react";
 
 function CourseForm() {
+  const gradepoint = {
+    "A+": 4.5,
+    "A0": 4.0,
+    "B+": 3.5,
+    "B0": 3.0,
+    "C+": 2.5,
+    "C0": 2.0,
+    "D+": 1.5,
+    "D0": 1.0,
+    "F": 0.0
+  };
+
+function CourseForm() {
   const [courses, setCourses] = useState([]);
   const[credit, setCredit] = useState("");
   const[grade, setGrade] = useState("");
@@ -47,6 +60,6 @@ const handleAddCourse = () => {
       </table>
     </div>
   );
+  }
 }
-
 export default CourseForm;
