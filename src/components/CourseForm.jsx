@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const gradepoint = {
   "A+": 4.5,
@@ -13,15 +13,22 @@ const gradepoint = {
 };
 
 function CourseForm() {
-  const [courses, setCourses] = useState([]);
+  const [courses, setCourses] = useState(() => {
+    return JSON.parse(localStorage.getItem("courses")) || [];
+  });
   const [credit, setCredit] = useState("");
   const [grade, setGrade] = useState("");
   const [name, setName] = useState("");
 
-  const handleAddCourse = () => {
 
+  useEffect(() => {
+  localStorage.setItem("courses", JSON.stringify(courses));
+}, [courses]);
+    
+
+  const handleAddCourse = () => {
     const cleanGrade = grade.trim().toUpperCase();
-    if (!gradepoint in gradepoint ) {
+    if (!(cleanGrade in gradepoint)) {
       alert("유효하지 않은 성적입니다.");
       return;
     }
@@ -56,7 +63,9 @@ function CourseForm() {
             <th>성적</th>
             <th>평점</th>
             <th>최종성적</th>
+            <th>삭제</th>
           </tr>
+
         </thead>
         <tbody>
           {courses.map((c, i) => (
@@ -66,6 +75,7 @@ function CourseForm() {
               <td>{c.grade}</td>
               <td>{gradepoint[c.grade]}</td>
               <td>{gradepoint[c.grade] * c.credit}</td>
+              <td><button onClick={() => setCourses(courses.filter((_, index) => index !== i))}>삭제</button></td> 
             </tr>
           ))}
         </tbody>
