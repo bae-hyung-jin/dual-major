@@ -75,7 +75,8 @@ function CourseForm() {
               <td>{c.grade}</td>
               <td>{gradepoint[c.grade]}</td>
               <td>{gradepoint[c.grade] * c.credit}</td>
-              <td><button onClick={() => setCourses(courses.filter((_, index) => index !== i))}>삭제</button></td> 
+              <td><button onClick={() => setCourses(courses.filter((_, index) => index !== i))}>삭제</button></td>
+              {/* 삭제 버튼 클릭 시 해당 과목 삭제 */}
             </tr>
           ))}
         </tbody>
