@@ -5,7 +5,7 @@ import "./App.css"
 
 function App(){
   return (
-    <div class="App">
+    <div className="App">
       <Navbar />
       <h1>학점계산기</h1>
       <CourseForm />

@@ -1,32 +1,42 @@
 import { useState } from "react";
 
-function CourseForm() {
-  const gradepoint = {
-    "A+": 4.5,
-    "A0": 4.0,
-    "B+": 3.5,
-    "B0": 3.0,
-    "C+": 2.5,
-    "C0": 2.0,
-    "D+": 1.5,
-    "D0": 1.0,
-    "F": 0.0
-  };
+const gradepoint = {
+  "A+": 4.5,
+  "A": 4.0,
+  "B+": 3.5,
+  "B": 3.0,
+  "C+": 2.5,
+  "C": 2.0,
+  "D+": 1.5,
+  "D": 1.0,
+  "F": 0.0,
+};
 
 function CourseForm() {
   const [courses, setCourses] = useState([]);
-  const[credit, setCredit] = useState("");
-  const[grade, setGrade] = useState("");
-  const[name, setName] = useState("");
+  const [credit, setCredit] = useState("");
+  const [grade, setGrade] = useState("");
+  const [name, setName] = useState("");
 
-const handleAddCourse = () => {
-  if (name && credit && grade) {
-    setCourses([...courses, { name, credit, grade }]);
-    setName("");
-    setCredit("");
-    setGrade("");
-  }
-}
+  const handleAddCourse = () => {
+
+    const cleanGrade = grade.trim().toUpperCase();
+    if (!gradepoint in gradepoint ) {
+      alert("유효하지 않은 성적입니다.");
+      return;
+    }
+
+    if (name && credit && grade) {
+      setCourses([...courses, { name, credit, grade: cleanGrade }]);
+      setName("");
+      setCredit("");
+      setGrade("");
+    }
+  };
+
+  const totalCredits = courses.reduce((sum, course) => sum + parseFloat(course.credit), 0);
+  const totalGradePoints = courses.reduce((sum, course) => sum + (gradepoint[course.grade] * parseFloat(course.credit)), 0);
+  const gpa = totalCredits ? (totalGradePoints / totalCredits).toFixed(2) : 0; //소수점 2자리
 
   return (
     <div>
@@ -54,12 +64,18 @@ const handleAddCourse = () => {
               <td>{c.name}</td>
               <td>{c.credit}</td>
               <td>{c.grade}</td>
+              <td>{gradepoint[c.grade]}</td>
+              <td>{gradepoint[c.grade] * c.credit}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      <div className="gpa">
+        <h2>총 학점: {totalCredits}</h2>
+        <h2>총 평점: {totalGradePoints}</h2>
+        <h2>학점 평균 평점: {gpa}</h2>
+      </div>
     </div>
   );
   }
-}
 export default CourseForm;

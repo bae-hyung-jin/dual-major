@@ -95,3 +95,17 @@ h2 {
   line-height: 118%;
   letter-spacing: -0.24px;
 }
+
+.gpa {
+  text-align: center;
+  margin-top: 20px;
+  width: 600px;
+  margin: 20px auto;
+  display: flex;
+  justify-content: space-around;
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+  }
+}
