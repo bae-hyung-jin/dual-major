@@ -28,7 +28,7 @@ function CourseForm() {
 
   const handleAddCourse = () => {
     const cleanGrade = grade.trim().toUpperCase();
-    if (!(cleanGrade in gradepoint)) {
+    if (!(cleanGrade in gradepoint) && cleanGrade !== "P") {
       alert("유효하지 않은 성적입니다.");
       return;
     }
@@ -41,9 +41,12 @@ function CourseForm() {
     }
   };
 
-  const totalCredits = courses.reduce((sum, course) => sum + parseFloat(course.credit), 0);
-  const totalGradePoints = courses.reduce((sum, course) => sum + (gradepoint[course.grade] * parseFloat(course.credit)), 0);
-  const gpa = totalCredits ? (totalGradePoints / totalCredits).toFixed(2) : 0; //소수점 2자리
+const gpaCourses = courses.filter((c) => c.grade !== "P");
+const gpaCredits = gpaCourses.reduce((sum, c) => sum + parseFloat(c.credit), 0);
+
+const totalCredits = courses.reduce((sum, c) => sum + parseFloat(c.credit), 0);
+const totalGradePoints = gpaCourses.reduce((sum, c) => sum + gradepoint[c.grade] * parseFloat(c.credit), 0);
+const gpa = gpaCredits ? (totalGradePoints / gpaCredits).toFixed(2) : 0;
 
   return (
     <div>
@@ -73,8 +76,8 @@ function CourseForm() {
               <td>{c.name}</td>
               <td>{c.credit}</td>
               <td>{c.grade}</td>
-              <td>{gradepoint[c.grade]}</td>
-              <td>{gradepoint[c.grade] * c.credit}</td>
+              <td>{c.grade === "P" ? "-" : gradepoint[c.grade]}</td>
+              <td>{c.grade === "P" ? "-" : gradepoint[c.grade] * c.credit}</td>
               <td><button onClick={() => setCourses(courses.filter((_, index) => index !== i))}>삭제</button></td>
               {/* 삭제 버튼 클릭 시 해당 과목 삭제 */}
             </tr>
