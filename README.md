@@ -1,16 +1,52 @@
-# React + Vite
+# 서원대 학점계산기
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+평균 평점만이 아니라 **졸업까지 영역별로 몇 학점이 남았는지** 보여 주는 학점계산기예요.
 
-Currently, two official plugins are available:
+👉 [바로 써 보기](https://seowon-credit.vercel.app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 왜 만들었나
 
-## React Compiler
+다른 학점계산기는 평점 계산이 중심이라, 복수전공생은 주전공, 복수전공, 교양을 각각 얼마나 채웠는지 한눈에 보기 어려워요. 그래서 영역별 이수 학점과 남은 학점을 같이 보여 주는 계산기를 만들고 있어요.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 지금 되는 기능
 
-## Expanding the Oxlint configuration
+- 과목 추가와 삭제 (과목명, 학점, 성적, 영역)
+- 총 학점, 총 평점, 평균 평점 계산 (4.5 만점)
+- P 과목은 평균에서 빼고, F 과목은 이수 학점에서 빼기
+- 영역별 이수 학점, 남은 학점, 진행 막대
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+| 영역 | 필요 학점 |
+|---|---|
+| 주전공 | 36 |
+| 복수전공 | 36 |
+| 교양 (필수 + 선택) | 40 |
+
+필요 학점은 지금 코드에 정해 둔 값이에요. 학과와 입학 연도에 따라 다를 수 있으니 졸업 요건은 학교에서 꼭 확인하세요.
+
+입력한 과목은 서버로 보내지 않고 쓰는 브라우저(localStorage)에만 저장돼요.
+
+## 만들 예정
+
+- [ ] 설정창: 단일전공과 복수전공 선택, 필요 학점 직접 고치기
+- [ ] 학교 성적 가져오기
+
+## 실행하기
+
+```bash
+git clone https://github.com/bae-hyung-jin/dual-major.git
+cd dual-major
+npm install
+npm run dev
+```
+
+터미널에 나오는 주소(보통 http://localhost:5173)를 열면 돼요.
+
+## 기술
+
+React 19, Vite 8, JavaScript, CSS, Vercel
+
+## 문서
+
+- [공부 노트](docs/study/README.md): 코드를 파일과 기능별로 설명
+- [퀴즈방](docs/quiz/README.md): 공부 노트와 짝이 맞는 문제
+- 진행 기록: [12-12](docs/2026-12-12-progress.md), [12-13](docs/2026-12-13-progress.md), [12-15](docs/2026-12-15-progress.md), [12-23](docs/2026-12-23-progress.md)
