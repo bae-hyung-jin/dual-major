@@ -27,10 +27,10 @@ export function listenForGrades(win, onReceive) {
     // 아무 사이트나 성적인 척 보낼 수 없게, 학교 포털이면서 나를 연 탭이 보낸 것만 받음
     if (event.origin !== PORTAL_ORIGIN || event.source !== win.opener) return;
     if (event.data?.type !== "seowon-credit:grades") return;
+    // 새로고침했을 때 또 기다리지 않게 주소의 #import를 지움. 화면을 옮기기 전에 지워야 뒤로 가도 안 남음
+    win.history.replaceState(null, "", win.location.pathname + win.location.search);
     onReceive(event.data.payload);
     win.opener.postMessage({ type: "seowon-credit:received" }, PORTAL_ORIGIN);
-    // 새로고침했을 때 또 기다리지 않게 주소의 #import를 지움
-    win.history.replaceState(null, "", win.location.pathname + win.location.search);
   };
 
   win.addEventListener("message", handleMessage);

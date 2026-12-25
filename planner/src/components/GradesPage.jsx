@@ -3,6 +3,7 @@ import { groupBySemester } from "../lib/calc";
 import { findOldRetakes, mergeCourses } from "../lib/course";
 import { fillGeAreas } from "../lib/general";
 import { getNowSemester } from "../lib/nowSemester";
+import { getNextStep } from "../lib/pages";
 import CourseForm from "./CourseForm";
 import GpaSummary from "./GpaSummary";
 import ImportPanel from "./ImportPanel";
@@ -10,9 +11,12 @@ import SemesterTable from "./SemesterTable";
 
 const EMPTY_COURSE = { ...getNowSemester(), name: "", credit: "", grade: "", area: "주전공", geArea: "" };
 
-function GradesPage({ courses, setCourses, majorType, generalList, received, receiveCount, onImportDone }) {
+function GradesPage({
+  courses, setCourses, majorType, hasGuide, generalList, received, receiveCount, onImportDone, onMove,
+}) {
   const [deleted, setDeleted] = useState(null); // 방금 지운 과목. { course, index }
   const oldRetakes = findOldRetakes(courses);
+  const next = getNextStep("grades", hasGuide, courses.length);
 
   const updateCourse = (course) => setCourses(courses.map((c) => (c.id === course.id ? course : c)));
 
@@ -35,6 +39,12 @@ function GradesPage({ courses, setCourses, majorType, generalList, received, rec
 
   return (
     <>
+      {next && (
+        <div className="notice undo plain">
+          <span>{courses.length}과목이 들어 있어요.</span>
+          <button type="button" className="main-btn" onClick={() => onMove(next.page)}>{next.label}</button>
+        </div>
+      )}
       <h2 className="section-title">포털에서 가져오기</h2>
       <ImportPanel
         // 성적이 도착하면 key가 바뀌어서, 받은 성적으로 처음부터 다시 그려짐
@@ -42,7 +52,10 @@ function GradesPage({ courses, setCourses, majorType, generalList, received, rec
         courses={courses}
         majorType={majorType}
         received={received}
-        onApply={(incoming) => setCourses(fillGeAreas(mergeCourses(courses, incoming), generalList))}
+        onApply={(incoming) => {
+          setCourses(fillGeAreas(mergeCourses(courses, incoming), generalList));
+          window.scrollTo(0, 0); // 긴 미리보기 끝에서 눌러도 맨 위의 "다음" 버튼이 보이게
+        }}
         onDone={onImportDone}
       />
 

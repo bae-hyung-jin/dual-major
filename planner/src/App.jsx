@@ -11,6 +11,7 @@ import { listenForGrades } from "./lib/bookmarklet";
 import { mergeItems } from "./lib/curriculum";
 import { fillGeAreas } from "./lib/general";
 import { canSave, getEmptyData, load, onOtherTabSave, save } from "./lib/storage";
+import { usePage } from "./lib/usePage";
 import "./App.css";
 
 // useState와 똑같이 쓰는데, 값이 바뀔 때마다 브라우저에 저장까지 해 주는 훅
@@ -33,7 +34,7 @@ function App() {
   const [settings, setSettings] = useSavedState("settings");
   const [sim, setSim] = useSavedState("sim");
   const [curriculum, setCurriculum] = useSavedState("curriculum");
-  const [page, setPage] = useState("home");
+  const { page, from, move, back } = usePage();
   const [storageOk] = useState(canSave);
   // 포털 북마크가 보낸 성적. 연결에 실패하면 null, 받은 게 없으면 undefined
   const [received, setReceived] = useState(undefined);
@@ -44,9 +45,9 @@ function App() {
       listenForGrades(window, (payload) => {
         setReceived(payload);
         setReceiveCount((count) => count + 1);
-        setPage("grades");
+        move("grades");
       }),
-    [],
+    [move],
   );
 
   // 안내서로 졸업 요건을 맞출 때 교양 과목의 대영역도 같이 채움
@@ -79,27 +80,29 @@ function App() {
 
   return (
     <div className="App">
-      <Nav page={page} onMove={setPage} />
+      <Nav page={page} onMove={move} />
       <main className="page">
         <h1>학점계산기</h1>
         {!storageOk && (
           <p className="notice">이 브라우저에서는 저장이 안 돼요. 창을 닫으면 입력한 내용이 사라져요.</p>
         )}
-        {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={setPage} />}
+        {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={move} />}
         {page === "settings" && <GuideNotice settings={settings} setSettings={setSettings} />}
-        {page === "home" && <HomePage courses={courses} settings={settings} onMove={setPage} />}
+        {page === "home" && <HomePage courses={courses} settings={settings} onMove={move} />}
         {page === "grades" && (
           <GradesPage
             courses={courses}
             setCourses={setCourses}
             majorType={settings.majorType}
+            hasGuide={settings.guide !== null}
             generalList={settings.guide?.general}
             received={received}
             receiveCount={receiveCount}
             onImportDone={() => setReceived(undefined)}
+            onMove={move}
           />
         )}
-        {page === "requirements" && <RequirementsPage courses={courses} settings={settings} onMove={setPage} />}
+        {page === "requirements" && <RequirementsPage courses={courses} settings={settings} onMove={move} />}
         {page === "simulator" && (
           <SimulatorPage courses={courses} settings={settings} sim={sim} setSim={setSim} />
         )}
@@ -115,6 +118,8 @@ function App() {
         )}
         {page === "settings" && (
           <SettingsPage
+            backTo={from}
+            onBack={back}
             settings={settings}
             setSettings={setSettings}
             backupData={{ courses, settings, sim, curriculum }}
@@ -123,7 +128,7 @@ function App() {
             onClearAll={clearAll}
             onApplyGuide={applyGuide}
             onAddItems={addCurriculumItems}
-            onMove={setPage}
+            onMove={move}
           />
         )}
       </main>
