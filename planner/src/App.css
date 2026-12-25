@@ -1,0 +1,686 @@
+@font-face {
+  font-family: "Presentation";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2404@1.0/Freesentation-4Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Presentation";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2404@1.0/Freesentation-7Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ---------- 공통 ---------- */
+
+/* 버튼과 입력칸은 페이지 글꼴을 저절로 안 따라와서 직접 물려받게 함 */
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button, select {
+  cursor: pointer;
+}
+
+/* 키보드로 이동할 때 지금 위치가 보이게 */
+:focus-visible {
+  outline: 2px solid #333;
+  outline-offset: 2px;
+}
+
+/* 화면 가운데 760px. 화면이 더 좁으면 화면에 맞게 줄어듦 */
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 16px 60px;
+}
+
+h1 {
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -1.68px;
+  margin: 32px 0;
+  text-align: center;
+}
+
+.section-title {
+  margin: 36px 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.hint {
+  margin: 10px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.warn {
+  color: var(--warn);
+}
+.error {
+  flex-basis: 100%;
+  margin: 4px 0;
+  color: var(--danger);
+}
+.notice {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background-color: #fff4e0;
+  color: var(--warn);
+  margin: 12px 0;
+}
+
+.main-btn, .sub-btn, .delete-btn {
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.main-btn {
+  padding: 10px 18px;
+  border: 1px solid #333;
+  background-color: #333;
+  color: #fff;
+}
+.main-btn:hover {
+  background-color: #555;
+}
+.sub-btn, .delete-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  background-color: #fff;
+  color: var(--muted);
+}
+.sub-btn:hover {
+  border-color: #333;
+  color: #333;
+}
+.delete-btn:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.delete-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.center {
+  text-align: center;
+}
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.panel {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.file-btn {
+  padding: 10px 18px;
+  cursor: pointer;
+}
+/* display: none으로 숨기면 키보드로 고를 수 없어서, 안 보이게만 함 */
+.file-btn input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.file-btn:focus-within {
+  outline: 2px solid #333;
+  outline-offset: 2px;
+}
+.undo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.notice .sub-btn {
+  margin-top: 8px;
+}
+.undo .sub-btn,
+.button-row .sub-btn {
+  margin-top: 0;
+}
+
+/* ---------- 메뉴 ---------- */
+
+.Nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  overflow-x: auto; /* 폰에서 메뉴가 넘치면 옆으로 밀어서 봄 */
+  background-color: var(--soft);
+}
+.Nav button {
+  flex: none;
+  border: none;
+  background: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+.Nav button:hover {
+  background-color: #e0e0e0;
+}
+.Nav button.active {
+  background-color: #333;
+  color: #fff;
+}
+
+/* ---------- 과목 입력 ---------- */
+
+.course-form {
+  display: flex;
+  flex-wrap: wrap; /* 한 줄에 다 안 들어가면 다음 줄로 */
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.course-form input,
+.course-form select,
+.settings select,
+.field input,
+.import textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: #fff;
+  font-size: 16px; /* 16px보다 작으면 아이폰이 입력할 때 화면을 확대함 */
+}
+.course-form select:disabled {
+  color: #999;
+  background-color: var(--soft);
+}
+.course-form .name-input {
+  flex: 1 1 100px; /* 남는 자리를 과목명이 차지 */
+  min-width: 0;
+}
+.course-form .credit-input {
+  width: 80px;
+}
+.course-form .sub-btn {
+  padding: 10px 18px;
+}
+
+/* ---------- 학기별 성적표 ---------- */
+
+.semester-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 28px;
+}
+.semester-title h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.semester-title span {
+  color: var(--muted);
+}
+
+.course-table {
+  width: 100%;
+  table-layout: fixed; /* 아래에 정한 칸 너비를 지켜서 학기마다 칸 위치가 같게 */
+  border-collapse: collapse;
+  margin: 10px 0;
+}
+.course-table th, .course-table td {
+  padding: 8px 6px;
+  text-align: center;
+  border-bottom: 1px solid #eee;
+}
+.course-table th:nth-child(1) { width: 20%; } /* 과목명 */
+.course-table th:nth-child(2),
+.course-table th:nth-child(3),
+.course-table th:nth-child(5) { width: 8%; }  /* 학점, 성적, 평점 */
+.course-table th:nth-child(6) { width: 11%; } /* 최종성적 */
+.course-table th:nth-child(7) { width: 18%; } /* 관리 */
+.course-table th {
+  background-color: var(--soft);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.course-table .editing > td {
+  padding: 0 8px;
+  background-color: #f9f9f9;
+}
+.course-table .actions {
+  white-space: nowrap;
+}
+.course-table .actions button + button {
+  margin-left: 6px;
+}
+
+.area-cell select {
+  max-width: 100%;
+  margin: 2px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: #fff;
+  font-size: 14px;
+}
+
+/* ---------- 합계 ---------- */
+
+.gpa {
+  display: flex;
+  justify-content: space-around;
+  margin: 24px 0;
+  text-align: center;
+}
+.gpa dt {
+  color: var(--muted);
+}
+.gpa dd {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* ---------- 영역별 학점 ---------- */
+
+.area {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: #f9f9f9;
+}
+.area-row {
+  margin: 14px 0;
+}
+.area-text {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 6px;
+}
+.bar {
+  display: flex; /* 들은 만큼과 수강 중인 만큼을 옆으로 이어 붙임 */
+  height: 10px;
+  background-color: #e5e5e5;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.bar-fill {
+  background-color: #333;
+}
+.bar-pending {
+  background-color: #a3a3a3;
+}
+
+.empty {
+  padding: 40px 0;
+  text-align: center;
+}
+.empty p {
+  margin-bottom: 20px;
+}
+
+/* ---------- 설정 ---------- */
+
+.settings fieldset {
+  margin: 0 0 16px;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.settings legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.type-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.type {
+  position: relative;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.type input {
+  position: absolute;
+  opacity: 0;
+}
+.type strong,
+.type span {
+  display: block;
+}
+.type span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.type.active {
+  border-color: #333;
+  background-color: #333;
+  color: #fff;
+}
+.type.active span {
+  color: #ddd;
+}
+.type:focus-within {
+  outline: 2px solid #333;
+  outline-offset: 2px;
+}
+.notice.plain {
+  background-color: var(--soft);
+  color: inherit;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr); /* PC는 4칸, 폰은 아래에서 2칸으로 바꿈 */
+  gap: 12px;
+}
+.field-grid + .answer {
+  margin-top: 14px;
+}
+.field-grid.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+.settings select {
+  width: 100%;
+}
+.field.short {
+  display: block;
+  max-width: 200px;
+}
+.answer {
+  font-size: 18px;
+  font-weight: 700;
+}
+.field span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.field input {
+  width: 100%;
+}
+
+/* ---------- 포털 성적 가져오기 ---------- */
+
+.import {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.import summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.import .panel {
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+}
+.import .settings {
+  margin-top: 12px;
+}
+.import details {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
+}
+.import textarea {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+}
+.guide h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+}
+.guide ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.guide li {
+  margin: 8px 0;
+}
+.guide kbd {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background-color: var(--soft);
+  font: inherit;
+  font-size: 14px;
+}
+.bookmark {
+  display: inline-block;
+  margin: 8px 10px 4px 0;
+  padding: 10px 20px;
+  border: 2px dashed #333; /* 점선으로 "옮기는 것"이라는 느낌을 줌 */
+  border-radius: 8px;
+  background-color: #fff;
+  color: #333;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: grab;
+}
+.preview {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.preview li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+.preview strong {
+  display: block;
+}
+.preview li span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.notice p {
+  margin: 0 0 6px;
+}
+a.sub-btn {
+  display: inline-block;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.plain-list {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.plain-list li {
+  margin: 4px 0;
+}
+.list-title {
+  margin: 20px 0 4px;
+  font-size: 16px;
+}
+.main-btn:disabled,
+.file-btn.busy {
+  opacity: 0.4;
+  cursor: default;
+}
+.preview .course-form {
+  flex: 1 1 320px;
+  padding: 0;
+}
+.preview .button-row {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+.plain-list + .file-btn {
+  display: inline-block;
+  margin: 6px 0;
+}
+.field-grid.picker {
+  margin-top: 12px;
+}
+.picker .field {
+  min-width: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  cursor: pointer;
+}
+
+/* ---------- 시뮬레이터, 교과과정표의 과목 목록 ---------- */
+
+.sim-list {
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.sim-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+.sim-list li > div:first-child {
+  min-width: 0; /* 긴 과목명이 버튼을 밀어내지 않고 줄바꿈되게 */
+}
+.sim-list strong {
+  display: block;
+}
+.sim-list li span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.sim-list select {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: #fff;
+}
+.sim-list .button-row {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0;
+}
+.sim-list .done strong {
+  color: var(--muted);
+}
+.sim-list li .badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: #333;
+  color: #fff;
+  white-space: nowrap;
+}
+.sim-list li .badge.light {
+  background-color: #e5e5e5;
+  color: #333;
+}
+
+/* ---------- 폰 화면 (640px 이하) ---------- */
+
+@media (max-width: 640px) {
+  h1 {
+    font-size: 36px;
+    margin: 24px 0;
+  }
+
+  .Nav {
+    justify-content: space-between;
+    gap: 0;
+    padding: 8px 4px;
+  }
+  .Nav button {
+    padding: 8px 5px;
+    font-size: 14px;
+  }
+  .gpa.result dd {
+    font-size: 19px;
+  }
+  .sim-list select {
+    font-size: 16px;
+  }
+
+  .field-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  /* 학과 이름이 길어서 한 줄에 하나씩 */
+  .field-grid.picker {
+    grid-template-columns: 1fr;
+  }
+
+  .course-form .name-input {
+    flex-basis: 100%; /* 과목명은 한 줄을 통째로 */
+  }
+  .course-form select {
+    flex: 1 1 auto;
+  }
+  .course-form .main-btn {
+    flex: 1 1 100%;
+  }
+
+  /* 7칸짜리 표는 폰에 안 들어가서, 과목 하나를 카드 하나로 바꿔 보여 줌 */
+  .course-table, .course-table tbody, .course-table td {
+    display: block;
+  }
+  .course-table thead {
+    display: none;
+  }
+  .course-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .course-table td {
+    padding: 0;
+    border: none;
+    text-align: left;
+  }
+  .course-table td.name {
+    flex-basis: 100%;
+    font-weight: 700;
+  }
+  .course-table td[data-label]::before {
+    content: attr(data-label) " "; /* 없어진 제목 줄 대신 칸 이름을 앞에 붙임 */
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .course-table td.area-cell {
+    flex-basis: 100%;
+    order: 1; /* 숫자 칸들 다음 줄로 */
+  }
+  .course-table td.actions {
+    flex-basis: 100%;
+    order: 2;
+  }
+  .course-table .editing > td {
+    flex-basis: 100%;
+    padding: 0 8px;
+  }
+  .area-cell select {
+    padding: 8px;
+    font-size: 16px;
+  }
+}

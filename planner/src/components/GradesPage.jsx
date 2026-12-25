@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { groupBySemester } from "../lib/calc";
+import { findOldRetakes, mergeCourses } from "../lib/course";
+import { fillGeAreas } from "../lib/general";
+import { getNowSemester } from "../lib/nowSemester";
+import CourseForm from "./CourseForm";
+import GpaSummary from "./GpaSummary";
+import ImportPanel from "./ImportPanel";
+import SemesterTable from "./SemesterTable";
+
+const EMPTY_COURSE = { ...getNowSemester(), name: "", credit: "", grade: "", area: "주전공", geArea: "" };
+
+function GradesPage({ courses, setCourses, majorType, generalList, received, receiveCount, onImportDone }) {
+  const [deleted, setDeleted] = useState(null); // 방금 지운 과목. { course, index }
+  const oldRetakes = findOldRetakes(courses);
+
+  const updateCourse = (course) => setCourses(courses.map((c) => (c.id === course.id ? course : c)));
+
+  const deleteCourse = (id) => {
+    const index = courses.findIndex((c) => c.id === id);
+    setDeleted({ course: courses[index], index });
+    setCourses(courses.filter((c) => c.id !== id));
+  };
+
+  const undoDelete = () => {
+    // 원래 있던 자리(index)에 다시 끼워 넣음
+    setCourses([...courses.slice(0, deleted.index), deleted.course, ...courses.slice(deleted.index)]);
+    setDeleted(null);
+  };
+
+  const markRetaken = () => {
+    const ids = new Set(oldRetakes.map((c) => c.id));
+    setCourses(courses.map((c) => (ids.has(c.id) ? { ...c, grade: "R" } : c)));
+  };
+
+  return (
+    <>
+      <h2 className="section-title">포털에서 가져오기</h2>
+      <ImportPanel
+        // 성적이 도착하면 key가 바뀌어서, 받은 성적으로 처음부터 다시 그려짐
+        key={receiveCount}
+        courses={courses}
+        majorType={majorType}
+        received={received}
+        onApply={(incoming) => setCourses(fillGeAreas(mergeCourses(courses, incoming), generalList))}
+        onDone={onImportDone}
+      />
+
+      <h2 className="section-title">직접 추가</h2>
+      <CourseForm
+        initial={EMPTY_COURSE}
+        submitLabel="추가"
+        majorType={majorType}
+        onSubmit={(course) => setCourses([...courses, course])}
+      />
+
+      {deleted && (
+        <div className="notice undo" role="status">
+          <span>{deleted.course.name} 과목을 지웠어요.</span>
+          <button type="button" className="sub-btn" onClick={undoDelete}>되돌리기</button>
+        </div>
+      )}
+      {oldRetakes.length > 0 && (
+        <div className="notice">
+          <p>
+            재수강한 과목의 예전 성적이 평점에 같이 들어가 있어요: {oldRetakes.map((c) => `${c.name} ${c.grade}`).join(", ")}.
+            학교에서는 예전 성적을 R로 바꾸고 평점에서 빼요.
+          </p>
+          <button type="button" className="sub-btn" onClick={markRetaken}>예전 성적을 R로 바꾸기</button>
+        </div>
+      )}
+
+      {courses.length > 0 && (
+        <>
+          <GpaSummary courses={courses} />
+          <h2 className="section-title">학기별 성적</h2>
+          {groupBySemester(courses).map((group) => (
+            <SemesterTable
+              key={group.key}
+              label={group.label}
+              courses={group.courses}
+              majorType={majorType}
+              onUpdate={updateCourse}
+              onDelete={deleteCourse}
+            />
+          ))}
+          <p className="hint">
+            P는 이수 학점에만, F는 평균 평점에만 들어가요. N(불합격), R(재수강 전 성적), W(수강 취소), I와 성적 미정은 둘 다
+            빠져요.
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
+export default GradesPage;
