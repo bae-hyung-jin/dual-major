@@ -2,11 +2,16 @@
 // 깃허브 Actions(.github/workflows/guide.yml)가 실행함. 직접 해 보기: SEMESTER=20271 npm run check-guide
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
-import { getGuideSemester, getGuideUrl } from "../src/lib/guide.js";
+import { getGuideUrl } from "../src/lib/guide.js";
 import { unpackGuide } from "../src/lib/guideData.js";
 
 const GUIDE = new URL("../src/data/guide.json", import.meta.url);
 const readGuide = () => unpackGuide(JSON.parse(readFileSync(GUIDE, "utf8")));
+
+// 강의계획서를 넣는 1월과 7월부터 나올 수 있어서, 1~6월에는 1학기, 7~12월에는 2학기 것을 찾음
+function getSemesterToFind(now = new Date()) {
+  return `${now.getFullYear()}${now.getMonth() < 6 ? 1 : 2}`;
+}
 
 // Actions의 다음 단계에 값을 넘김
 function finish(message, semester = "") {
@@ -58,7 +63,7 @@ function compare(before, after) {
   return lines.length > 0 ? lines : ["- 학점과 교양필수 과목은 그대로예요. 학기 표시만 바뀌어요."];
 }
 
-const semester = process.env.SEMESTER || getGuideSemester();
+const semester = process.env.SEMESTER || getSemesterToFind();
 if (!/^20\d\d[12]$/.test(semester)) throw new Error("학기는 20271처럼 적어 주세요.");
 
 const before = readGuide();
