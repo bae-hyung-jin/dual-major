@@ -5,8 +5,6 @@ name: 새 학교 안내서 확인
 on:
   schedule:
     - cron: "0 1 * 2,8 1" # UTC 기준. 한국 시간 월요일 오전 10시
-  push:
-    branches: [add-planner] # 합치기 전에 한 번 돌려 보기
   workflow_dispatch: # Actions 화면에서 직접 실행하는 버튼
     inputs:
       semester:
