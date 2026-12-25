@@ -94,10 +94,12 @@ function App() {
             courses={courses}
             setCourses={setCourses}
             majorType={settings.majorType}
+            hasGuide={settings.guide !== null}
             generalList={settings.guide?.general}
             received={received}
             receiveCount={receiveCount}
             onImportDone={() => setReceived(undefined)}
+            onMove={move}
           />
         )}
         {page === "requirements" && <RequirementsPage courses={courses} settings={settings} onMove={move} />}

@@ -34,7 +34,12 @@ function SettingsPage({
         ))}
       </div>
       <h2 className="section-title">내 학과</h2>
-      <DepartmentPanel settings={settings} onApplyGuide={onApplyGuide} onMove={onMove} />
+      <DepartmentPanel
+        settings={settings}
+        courseCount={backupData.courses.length}
+        onApplyGuide={onApplyGuide}
+        onMove={onMove}
+      />
       <details className="import">
         <summary>필요 학점 직접 고치기</summary>
         <SettingsForm settings={settings} setSettings={setSettings} />

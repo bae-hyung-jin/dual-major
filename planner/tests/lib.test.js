@@ -6,7 +6,7 @@ import {
   getAreaCredits, getCreditsToGraduate, getEarnedCredits, getGeCredits, getGpa, getPercent, groupBySemester, normalizeGrade, parseCredit,
 } from "../src/lib/calc.js";
 import { assumePassed, findOldRetakes, findRetakable, makeCourse, mergeCourses } from "../src/lib/course.js";
-import { getPageLabel, readPlace } from "../src/lib/pages.js";
+import { getNextStep, getPageLabel, readPlace } from "../src/lib/pages.js";
 import { getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText } from "../src/lib/curriculum.js";
 import { MULTIMEDIA_CURRICULUM } from "../src/data/presets.js";
 import { getAppUrl, listenForGrades, makeBookmarklet, PORTAL_ORIGIN } from "../src/lib/bookmarklet.js";
@@ -356,4 +356,13 @@ test("방문 기록: 모르는 화면이면 메인, 온 곳도 아는 화면만"
   assert.deepEqual(readPlace({ page: "settings", from: "x" }), { page: "settings", from: null });
   assert.equal(getPageLabel(null), "메인");
   assert.equal(getPageLabel("requirements"), "졸업 요건");
+});
+
+test("다음 단계: 학과 → 성적 → 남은 학점, 순서를 바꿔 시작해도 이어짐", () => {
+  assert.equal(getNextStep("settings", false, 0), null);
+  assert.equal(getNextStep("settings", true, 0).page, "grades");
+  assert.equal(getNextStep("settings", true, 5).page, "home");
+  assert.equal(getNextStep("grades", true, 0), null);
+  assert.equal(getNextStep("grades", false, 5).page, "settings");
+  assert.equal(getNextStep("grades", true, 5).page, "home");
 });
