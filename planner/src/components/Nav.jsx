@@ -1,11 +1,4 @@
-const PAGES = [
-  { id: "home", label: "메인" },
-  { id: "grades", label: "평점 계산" },
-  { id: "requirements", label: "졸업 요건" },
-  { id: "simulator", label: "시뮬레이터" },
-  { id: "curriculum", label: "교과과정표" },
-  { id: "settings", label: "설정" },
-];
+import { PAGES } from "../lib/pages";
 
 function Nav({ page, onMove }) {
   return (

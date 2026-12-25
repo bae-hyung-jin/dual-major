@@ -6,6 +6,7 @@ import {
   getAreaCredits, getCreditsToGraduate, getEarnedCredits, getGeCredits, getGpa, getPercent, groupBySemester, normalizeGrade, parseCredit,
 } from "../src/lib/calc.js";
 import { assumePassed, findOldRetakes, findRetakable, makeCourse, mergeCourses } from "../src/lib/course.js";
+import { getPageLabel, readPlace } from "../src/lib/pages.js";
 import { getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText } from "../src/lib/curriculum.js";
 import { MULTIMEDIA_CURRICULUM } from "../src/data/presets.js";
 import { getAppUrl, listenForGrades, makeBookmarklet, PORTAL_ORIGIN } from "../src/lib/bookmarklet.js";
@@ -346,4 +347,13 @@ test("북마크가 보낸 성적: 못 읽은 학기와 학교 취득학점 차�
   assert.deepEqual([result.courses.length, result.failed, result.creditGap], [2, ["2025년 1학기"], 2]);
   assert.equal(parsePortalData({ dsSgra211: [row], schoolCredits: null }).creditGap, 0);
   assert.ok(parsePortalData(undefined).error);
+});
+
+test("방문 기록: 모르는 화면이면 메인, 온 곳도 아는 화면만", () => {
+  assert.deepEqual(readPlace(null), { page: "home", from: null });
+  assert.deepEqual(readPlace({ page: "없는화면", from: "home" }), { page: "home", from: null });
+  assert.deepEqual(readPlace({ page: "settings", from: "requirements" }), { page: "settings", from: "requirements" });
+  assert.deepEqual(readPlace({ page: "settings", from: "x" }), { page: "settings", from: null });
+  assert.equal(getPageLabel(null), "메인");
+  assert.equal(getPageLabel("requirements"), "졸업 요건");
 });
