@@ -1,0 +1,349 @@
+// 계산과 불러오기 테스트. 실행: npm test
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { beforeEach, test } from "node:test";
+import {
+  getAreaCredits, getCreditsToGraduate, getEarnedCredits, getGeCredits, getGpa, getPercent, groupBySemester, normalizeGrade, parseCredit,
+} from "../src/lib/calc.js";
+import { assumePassed, findOldRetakes, findRetakable, makeCourse, mergeCourses } from "../src/lib/course.js";
+import { getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText } from "../src/lib/curriculum.js";
+import { MULTIMEDIA_CURRICULUM } from "../src/data/presets.js";
+import { getAppUrl, listenForGrades, makeBookmarklet, PORTAL_ORIGIN } from "../src/lib/bookmarklet.js";
+import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
+import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
+import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
+
+const course = (name, credit, grade, area, more) => makeCourse({ name, credit, grade, area, ...more });
+
+// 브라우저가 아니라서 localStorage를 흉내 낸 것
+beforeEach(() => {
+  const data = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+    removeItem: (key) => data.delete(key),
+  };
+});
+
+test("성적 글자 맞추기", () => {
+  assert.equal(normalizeGrade(" a0 "), "A");
+  assert.equal(normalizeGrade("BO"), "B");
+  assert.equal(normalizeGrade("a+"), "A+");
+  assert.equal(normalizeGrade("np"), "N");
+  assert.equal(normalizeGrade(""), "");
+  assert.equal(normalizeGrade("F0"), null);
+  assert.equal(normalizeGrade("E"), null);
+});
+
+test("숫자가 아닌 학점은 막기", () => {
+  for (const bad of ["abc", "", "0", "-3", "1e999", null, undefined, NaN]) assert.equal(parseCredit(bad), null);
+  assert.equal(parseCredit("3"), 3);
+  assert.equal(parseCredit("0.5"), 0.5);
+});
+
+test("P는 평점에서 빼고, F는 이수 학점에서 빼고, I/N/R/W와 미정은 둘 다 빼기", () => {
+  const list = [
+    course("가", 3, "A+", "주전공"), course("나", 3, "F", "주전공"), course("다", 2, "P", "주전공"),
+    ...["I", "N", "R", "W", ""].map((g) => course("라" + g, 3, g, "주전공")),
+  ];
+  assert.deepEqual(getGpa(list), { credits: 6, points: 13.5, average: 2.25 });
+  assert.equal(getEarnedCredits(list), 5);
+  assert.equal(getAreaCredits(list, "주전공"), 5);
+});
+
+test("평점 있는 과목이 없으면 평균은 null", () => {
+  assert.equal(getGpa([]).average, null);
+  assert.equal(getGpa([course("가", 1, "P", "")]).average, null);
+});
+
+test("한 학기 예시: 영역별 합계와 평균", () => {
+  const list = [
+    course("전공 1", 3, "A", "주전공"), course("전공 2", 3, "B+", "주전공"),
+    course("복전 1", 3, "B", "복수전공"),
+    course("교양 1", 2, "A+", "교양선택"), course("SU인성코칭Ⅲ", 1, "P", "교양필수"),
+    course("일선 1", 2, "C", "일반선택"),
+  ];
+  assert.equal(getEarnedCredits(list), 14);
+  assert.equal(getGpa(list).average, 3.42); // 44.5 / 13 = 3.423
+  assert.deepEqual(["주전공", "복수전공", "교양"].map((a) => getAreaCredits(list, a)), [6, 3, 3]);
+  assert.deepEqual(getGeCredits(list), { "중점교양": 1, "기초학업(공통)": 0, "기초학업(융합)": 0, "기초학업(계열)": 0, "균형교양": 2 });
+});
+
+test("막대: 0으로 안 나누고 100%를 안 넘기", () => {
+  assert.equal(getPercent(0, 0), 100);
+  assert.equal(getPercent(50, 40), 100);
+  assert.equal(getPercent(9, 36), 25);
+});
+
+test("학기 정렬: 최근 학기가 위, 미정은 아래", () => {
+  const s = (year, term) => course("가", 1, "A", "", { year, term });
+  const labels = groupBySemester([s("2025", "20"), s("", ""), s("2026", "10"), s("2025", "21")]).map((g) => g.label);
+  assert.deepEqual(labels, ["2026년 1학기", "2025년 겨울학기", "2025년 2학기", "학기 미정"]);
+});
+
+test("전각 글자 과목명도 대영역 찾기, 직접 비운 값은 유지", () => {
+  assert.equal(course("ＳＵ인성코칭Ⅰ", 1, "P", "교양필수").geArea, "중점교양");
+  assert.equal(course("사고와표현ＩＩ－말하기", 2, "A", "교양필수").geArea, "기초학업(공통)");
+  assert.equal(course("처음 보는 교양", 2, "A", "교양필수").geArea, "");
+  assert.equal(course("가", 2, "A", "교양선택", { geArea: "" }).geArea, "");
+  assert.equal(course("가", 2, "A", "주전공", { geArea: "균형교양" }).geArea, "");
+});
+
+test("포털 예시 읽기: 모르는 이수구분은 비워 두기", () => {
+  const { courses, skipped, error } = parsePortalJson(readFileSync(new URL("../sample/portal-sample.json", import.meta.url), "utf8"));
+  assert.equal(error, "");
+  assert.deepEqual(skipped, []);
+  assert.deepEqual(courses.map((c) => c.area), ["주전공", "복수전공", "교양필수", "교양선택", ""]);
+  assert.ok(courses.every((c) => c.year === "2025" && c.term === "10"));
+});
+
+test("포털 응답: 학기 코드 없이 이름만, 감싼 모양, 숫자 코드, 못 읽는 줄", () => {
+  const rows = [
+    { syy: 2026, smtNm: "2학기", subjtNm: "가", cmpsjCdt: "3", cmpsjGradeGrdCd: "A0", cmpsjDivCd: 9, stuno: "비밀" },
+    { syy: 2026, smtNm: "2학기", subjtNm: "나", cmpsjCdt: null, cmpsjGradeGrdCd: "A" },
+  ];
+  const { courses, skipped } = parsePortalJson(JSON.stringify({ result: { dsSgra211: rows } }));
+  assert.equal(courses.length, 1);
+  assert.deepEqual([courses[0].term, courses[0].grade, courses[0].area], ["20", "A", "복수전공"]);
+  assert.ok(!JSON.stringify(courses).includes("비밀"));
+  assert.deepEqual(skipped, ["나"]);
+});
+
+test("잘못 붙여 넣으면 안내하기", () => {
+  assert.ok(parsePortalJson(" ").error);
+  assert.ok(parsePortalJson("<html>").error);
+  assert.ok(parsePortalJson('{"dsSgra251":[{"syy":"2026"}]}').error);
+  assert.ok(parsePortalJson("null").error);
+});
+
+test("두 번 불러와도 안 겹치고, 학기 미정 과목은 채워 넣기", () => {
+  const old = [course("가 과목", 3, "", "주전공")];
+  const incoming = [course("가과목", 3, "A", "주전공", { year: "2026", term: "20", code: "X1" })];
+  const once = mergeCourses(old, incoming);
+  const twice = mergeCourses(once, incoming);
+  assert.equal(twice.length, 1);
+  assert.deepEqual([twice[0].grade, twice[0].year, twice[0].id], ["A", "2026", old[0].id]);
+  // 다른 학기에 다시 들은 과목은 따로 남김
+  assert.equal(mergeCourses(once, [{ ...incoming[0], id: "z", term: "21" }]).length, 2);
+});
+
+test("원본 앱 데이터 가져오기: 원본 저장값은 그대로", () => {
+  const original = JSON.stringify([
+    { name: "가", credit: "3", grade: "A+", area: "교양선택" },
+    { name: "나", credit: "2", grade: "B" }, // 영역이 생기기 전에 저장된 과목
+  ]);
+  localStorage.setItem("courses", original);
+  const list = load("courses");
+  assert.deepEqual(list.map((c) => [c.credit, c.area, c.geArea]), [[3, "교양선택", "균형교양"], [2, "", ""]]);
+  save("courses", []);
+  assert.equal(localStorage.getItem("courses"), original);
+  assert.deepEqual(load("courses"), []); // 다 지운 뒤 다시 켜도 원본 과목이 되살아나지 않음
+});
+
+test("깨진 저장값이 있어도 기본값으로 켜지기", () => {
+  localStorage.setItem("courses", "{깨짐");
+  localStorage.setItem("seowon-credit:settings", '{"majorType":"?","required":{"주전공":null,"교양":-1,"총학점":120}}');
+  assert.deepEqual(load("courses"), []);
+  const settings = load("settings");
+  assert.equal(settings.majorType, "double");
+  assert.deepEqual(settings.required, { 총학점: 120, 주전공: 36, 복수전공: 36, 단일전공: 60, 교양: 40 });
+  save("settings", { ...settings, majorType: "single" });
+  assert.equal(load("settings").majorType, "single");
+});
+
+test("평균은 소수 셋째 자리에서 버림", () => {
+  assert.equal(getGpa([course("가", 4, "A", ""), course("나", 3, "B+", "")]).average, 3.78); // 26.5 / 7 = 3.7857
+  assert.equal(getGpa([course("가", 3, "A+", ""), course("나", 2, "A+", "")]).average, 4.5);
+  // 딱 떨어지는 값이 소수 오차로 0.01 깎이지 않는지: 가능한 조합을 정수 계산과 비교
+  for (let a = 1; a <= 40; a++) {
+    for (let b = 1; b <= 40; b++) {
+      const { average } = getGpa([{ grade: "A+", credit: a }, { grade: "D+", credit: b }]);
+      assert.equal(Math.round(average * 100), Number((BigInt(a * 45 + b * 15) * 10n) / BigInt(a + b)));
+    }
+  }
+});
+
+const old = { year: "2025", term: "10" };
+const late = { year: "2026", term: "10" };
+
+test("재수강: 예전 성적이 남아 있으면 찾고, R이면 넘어가기", () => {
+  const list = [course("자료구조", 3, "D", "주전공", { ...old, code: "A1" }), course("자료 구조", 3, "B+", "주전공", { ...late, code: "B9" })];
+  assert.deepEqual(findOldRetakes(list).map((c) => c.grade), ["D"]);
+  assert.deepEqual(findRetakable(list), []);
+  list[0].grade = "R";
+  assert.deepEqual(findOldRetakes(list), []);
+});
+
+test("재수강 가능: C+ 이하만", () => {
+  const list = ["A", "B", "C+", "D", "F", "P", "R", ""].map((g, i) => course("과목" + i, 3, g, "", old));
+  assert.deepEqual(findRetakable(list).map((c) => c.grade), ["C+", "D", "F"]);
+});
+
+test("시뮬레이터: 진짜 과목은 그대로, 예상·재수강·가상 과목 반영", () => {
+  const f = course("가", 3, "F", "주전공", old);
+  const now = course("나", 3, "", "주전공", late);
+  const list = [f, course("다", 3, "A", "교양선택", old), now];
+  const sim = { ...normalizeSim(null), expected: { [now.id]: "A+" }, retakes: { [f.id]: "B+" }, extra: [course("라", 2, "P", ""), course("마", 2, "", "")] };
+  const { semester, total } = simulate(list, sim);
+  assert.deepEqual(getGpa(semester), { credits: 6, points: 24, average: 4 });
+  assert.deepEqual(getGpa(total), { credits: 9, points: 36, average: 4 });
+  assert.equal(getEarnedCredits(total), 11);
+  assert.deepEqual(list.map((c) => c.grade), ["F", "A", ""]);
+});
+
+test("시뮬레이터: 이번 학기 과목이 재수강이면 예전 성적을 빼고 계산", () => {
+  const now = course("가", 3, "", "주전공", late);
+  const list = [course("가", 3, "D", "주전공", old), now];
+  const { total } = simulate(list, { ...normalizeSim(null), expected: { [now.id]: "B" } });
+  assert.deepEqual(getGpa(total), { credits: 3, points: 9, average: 3 });
+  assert.equal(getEarnedCredits(total), 3);
+});
+
+test("시뮬레이터 저장값: 모르는 성적과 B+보다 높은 재수강 성적은 버리기", () => {
+  const sim = normalizeSim({ expected: { a: "A", b: "Z", c: "" }, retakes: { a: "A+", b: "B+" }, extra: [{ name: "" }] });
+  assert.deepEqual([sim.expected, sim.retakes, sim.extra, sim.target], [{ a: "A" }, { b: "B+" }, [], "4.0"]);
+});
+
+test("목표 평점에 필요한 평균", () => {
+  assert.equal(getNeededAverage({ points: 105, credits: 30 }, 30, 4), 4.5); // (240 - 105) / 30
+  assert.equal(getNeededAverage({ points: 0, credits: 0 }, 10, 3.3), 3.3);
+  assert.equal(getNeededAverage({ points: 105, credits: 30 }, 7, 3.6), 4.03); // 28.2 / 7 = 4.0285 → 올림
+  assert.equal(getNeededAverage({ points: 450, credits: 100 }, 1, 1), 0);
+  for (const [remaining, target] of [[0, 4], [NaN, 4], [10, 4.6], [10, NaN], [-1, 4]]) {
+    assert.equal(getNeededAverage({ points: 10, credits: 3 }, remaining, target), null);
+  }
+});
+
+test("A 최대 인원은 버림", () => {
+  assert.deepEqual([28, 31, 25, 21, 10].map((n) => getMaxACount(n, 40)), [11, 12, 10, 8, 4]);
+  assert.equal(getMaxACount(100, 35), 35);
+  assert.equal(getMaxACount(0, 40), null);
+  assert.equal(getMaxACount(30, NaN), null);
+});
+
+test("이수구분 이름 맞추기", () => {
+  assert.equal(normalizeKind("전공필수"), "전필");
+  assert.equal(normalizeKind("전필", true), "복필");
+  assert.equal(normalizeKind("교양 선택", true), "교선");
+  assert.equal(normalizeKind("복수선택"), "복선");
+  assert.equal(normalizeKind("교직필수"), null);
+  assert.equal(normalizeKind("일반선택"), null);
+});
+
+test("시트에서 복사한 표 읽기: 제목 줄 순서, 빈 줄, 못 읽는 줄", () => {
+  const text = [
+    "\t미디어 전공", "", "\t학년\t학기\t이수구분\t교과목번호\t교과목명\t학점 \t비고",
+    "\t3\t1\t전필\tU1\t웹제작\t3\t공통", "\t3\t2\t전선\tU2\t앱제작\t\t", "\t\t\t\t\t\t29",
+  ].join("\r\n");
+  const { items, skipped } = parseCurriculumText(text, false);
+  assert.deepEqual(items.map(({ id: _id, ...rest }) => rest), [{ grade: "3", term: "10", kind: "전필", code: "U1", name: "웹제작", credit: 3 }]);
+  assert.deepEqual(skipped, ["앱제작"]);
+  assert.equal(parseCurriculumText("2,2학기,전선,알고리즘,3", true).items[0].kind, "복선");
+  assert.deepEqual(parseCurriculumText("아무 말", false), { items: [], skipped: [] });
+});
+
+test("교과과정표: 이수 상태와 묶기, 두 번 넣어도 안 겹치기", () => {
+  const item = makeItem({ grade: "1", term: "1", kind: "전필", name: "가", credit: 3 });
+  assert.equal(getItemStatus(item, []), "");
+  assert.equal(getItemStatus(item, [course("가", 3, "", "")]), "수강 중");
+  assert.equal(getItemStatus(item, [course("가", 3, "F", "")]), "다시 듣기");
+  assert.equal(getItemStatus(item, [course("가", 3, "R", ""), course("가", 3, "B", "")]), "이수");
+  const multimedia = MULTIMEDIA_CURRICULUM.map((raw) => makeItem(raw));
+  assert.ok(multimedia.every(Boolean));
+  assert.deepEqual(groupItems(multimedia).map((g) => g.label), ["3학년 1학기", "3학년 2학기", "4학년 1학기", "4학년 2학기"]);
+  assert.equal(mergeItems(multimedia, MULTIMEDIA_CURRICULUM.map((raw) => makeItem(raw))).length, multimedia.length);
+});
+
+test("백업 파일: 저장했다가 되살리면 그대로, 다른 파일은 거절", () => {
+  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(MULTIMEDIA_CURRICULUM[0])] };
+  data.settings.majorType = "single";
+  assert.deepEqual(parseBackup(makeBackup(data)), data);
+  assert.equal(parseBackup('{"courses":[]}'), null);
+  assert.equal(parseBackup("null"), null);
+  assert.equal(parseBackup("엉뚱한 파일"), null);
+  // 과목만 든 파일이면 나머지는 기본값
+  assert.equal(parseBackup('{"app":"seowon-credit","courses":[{"name":"가"}]}').settings.required.교양, 40);
+});
+
+test("졸업까지 최소 학점: 전체와 영역 중 더 큰 쪽", () => {
+  const settings = load("settings"); // 130, 36/36/40, 단일 60
+  assert.deepEqual(getCreditsToGraduate([], settings), { byArea: 112, byTotal: 130, credits: 130 });
+  // 일반선택을 많이 들으면 전체보다 영역이 더 많이 남음
+  const free = Array.from({ length: 10 }, (_, i) => course("일선" + i, 3, "A", "일반선택"));
+  assert.deepEqual(getCreditsToGraduate(free, settings), { byArea: 112, byTotal: 100, credits: 112 });
+  assert.equal(getCreditsToGraduate(free, { ...settings, majorType: "single" }).credits, 100);
+  // 교양 40학점을 한 대영역에만 몰아 들으면 나머지 대영역이 남음
+  const ge = Array.from({ length: 20 }, (_, i) => course("교양" + i, 2, "A", "교양선택"));
+  assert.equal(getCreditsToGraduate(ge, settings).byArea, 72 + 21);
+});
+
+test("수강 중인 과목을 통과로 보기: 이미 이수한 과목의 재수강은 두 번 안 세기", () => {
+  const list = [course("가", 3, "D", "주전공", old), course("가", 3, "", "주전공", late), course("나", 2, "", "주전공", late), course("다", 3, "F", "", old), course("다", 3, "", "", late)];
+  assert.equal(getEarnedCredits(assumePassed(list)), 3 + 2 + 3);
+});
+
+const collectSource = readFileSync(new URL("../src/bookmarklet/collect.js", import.meta.url), "utf8");
+
+test("북마크 주소: 주석이 없고 문법이 맞고 앱 주소가 들어감", () => {
+  const url = makeBookmarklet(collectSource, 'https://example.com/a"$&b');
+  assert.ok(url.startsWith("javascript:"));
+  const code = decodeURIComponent(url.slice("javascript:".length));
+  assert.doesNotMatch(code, /^\s*\/\//m);
+  assert.ok(code.endsWith(String.raw`)("https://example.com/a\"$&b");`));
+  new Function(code); // 문법이 틀리면 여기서 에러가 남
+});
+
+test("앱 주소: 웹이면 # 뒤를 빼고, 파일로 열었으면 빈 글자", () => {
+  assert.equal(getAppUrl(new URL("https://example.com/app/?a=1#import")), "https://example.com/app/");
+  assert.equal(getAppUrl(new URL("file:///C:/app.html")), "");
+});
+
+// 창(window) 흉내. sent에는 포털 탭으로 보낸 메시지가 쌓임
+function fakeWindow(hash, hasOpener = true) {
+  const sent = [];
+  const handlers = new Set();
+  const opener = hasOpener ? { postMessage: (message, origin) => sent.push([message.type, origin]) } : null;
+  return {
+    sent, opener,
+    emit: (event) => handlers.forEach((handler) => handler(event)),
+    location: { hash, pathname: "/", search: "" },
+    history: { replaceState: () => {} },
+    addEventListener: (_, handler) => handlers.add(handler),
+    removeEventListener: (_, handler) => handlers.delete(handler),
+  };
+}
+
+test("성적 받기: 나를 연 학교 포털이 보낸 것만 받기", () => {
+  const win = fakeWindow("#import");
+  const got = [];
+  const stop = listenForGrades(win, (payload) => got.push(payload));
+  const good = { origin: PORTAL_ORIGIN, source: win.opener, data: { type: "seowon-credit:grades", payload: 1 } };
+  win.emit({ ...good, origin: "https://evil.example" });
+  win.emit({ ...good, source: {} });
+  win.emit({ ...good, data: { type: "다른 것" } });
+  win.emit({ ...good, data: null });
+  assert.deepEqual(got, []);
+  win.emit(good);
+  assert.deepEqual(got, [1]);
+  assert.deepEqual(win.sent, [["seowon-credit:ready", PORTAL_ORIGIN], ["seowon-credit:received", PORTAL_ORIGIN]]);
+  stop();
+  win.emit(good);
+  assert.equal(got.length, 1);
+});
+
+test("성적 받기: 평소에는 가만히 있고, 연결이 끊겼으면 null", () => {
+  const normal = fakeWindow("");
+  const got = [];
+  listenForGrades(normal, (payload) => got.push(payload));
+  assert.deepEqual([got, normal.sent], [[], []]);
+  listenForGrades(fakeWindow("#import", false), (payload) => got.push(payload));
+  assert.deepEqual(got, [null]);
+});
+
+test("북마크가 보낸 성적: 못 읽은 학기와 학교 취득학점 차이", () => {
+  const row = { syy: "2026", smtCd: "10", subjtNm: "가", cmpsjCdt: 3, cmpsjGradeGrdCd: "A", cmpsjDivCd: "01" };
+  const result = parsePortalData({ dsSgra211: [row, { ...row, subjtNm: "나", cmpsjGradeGrdCd: "F" }], failed: ["2025년 1학기"], schoolCredits: 5 });
+  assert.deepEqual([result.courses.length, result.failed, result.creditGap], [2, ["2025년 1학기"], 2]);
+  assert.equal(parsePortalData({ dsSgra211: [row], schoolCredits: null }).creditGap, 0);
+  assert.ok(parsePortalData(undefined).error);
+});

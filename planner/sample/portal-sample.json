@@ -1,0 +1,9 @@
+{
+  "dsSgra211": [
+    { "syy": "2025", "smtCd": "10", "smtNm": "1학기", "subjtCd": "T00001", "subjtNm": "예시 전공필수", "cmpsjDivCd": "01", "cmpsjCdt": 3, "cmpsjGradeGrdCd": "A+", "cmpsjGp": 4.5 },
+    { "syy": "2025", "smtCd": "10", "smtNm": "1학기", "subjtCd": "T00002", "subjtNm": "예시 복수전공선택", "cmpsjDivCd": "52", "cmpsjCdt": 3, "cmpsjGradeGrdCd": "B+", "cmpsjGp": 3.5 },
+    { "syy": "2025", "smtCd": "10", "smtNm": "1학기", "subjtCd": "T00003", "subjtNm": "창의적사고", "cmpsjDivCd": "03", "cmpsjCdt": 3, "cmpsjGradeGrdCd": "A", "cmpsjGp": 4.0 },
+    { "syy": "2025", "smtCd": "10", "smtNm": "1학기", "subjtCd": "T00004", "subjtNm": "예시 교양선택", "cmpsjDivCd": "04", "cmpsjCdt": 2, "cmpsjGradeGrdCd": "P", "cmpsjGp": 0 },
+    { "syy": "2025", "smtCd": "10", "smtNm": "1학기", "subjtCd": "T00005", "subjtNm": "예시 교직 과목", "cmpsjDivCd": "08", "cmpsjCdt": 2, "cmpsjGradeGrdCd": "F", "cmpsjGp": 0 }
+  ]
+}
