@@ -53,6 +53,7 @@ function PdfPanel({ settings, onApplyGuide, onAddItems }) {
     return (
       <PdfCoursePreview
         result={result}
+        settings={settings}
         onAdd={(items) => {
           onAddItems(items);
           finish(`${items.length}과목을 교과과정표에 넣었어요.`);

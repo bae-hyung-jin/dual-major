@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Nav from "./components/Nav";
+import ClearFooter from "./components/ClearFooter";
 import GuideNotice from "./components/GuideNotice";
 import HomePage from "./components/HomePage";
 import GradesPage from "./components/GradesPage";
@@ -8,7 +9,7 @@ import SettingsPage from "./components/SettingsPage";
 import SimulatorPage from "./components/SimulatorPage";
 import CurriculumPage from "./components/CurriculumPage";
 import { listenForGrades } from "./lib/bookmarklet";
-import { mergeItems } from "./lib/curriculum";
+import { mergeItems, tagMajor } from "./lib/curriculum";
 import { fillGeAreas } from "./lib/general";
 import { canSave, getEmptyData, load, onOtherTabSave, save } from "./lib/storage";
 import { usePage } from "./lib/usePage";
@@ -56,7 +57,7 @@ function App() {
     setCourses((list) => fillGeAreas(list, next.guide.general));
   };
 
-  const addCurriculumItems = (incoming) => setCurriculum((items) => mergeItems(items, incoming));
+  const addCurriculumItems = (incoming) => setCurriculum((items) => mergeItems(items, tagMajor(incoming, settings)));
 
   // 백업 파일에서 되살리기: 네 가지를 한꺼번에 바꿈
   const restore = (data) => {
@@ -67,15 +68,18 @@ function App() {
   };
 
   // 저장된 정보 지우기: 처음 상태로 바꾸면 저장소에도 그대로 저장됨
+  const [clearCount, setClearCount] = useState(0);
   const clearGrades = () => {
     const empty = getEmptyData();
     setCourses(empty.courses);
     setSim(empty.sim);
     setReceived(undefined);
+    setClearCount((count) => count + 1);
   };
   const clearAll = () => {
     restore(getEmptyData());
     setReceived(undefined);
+    setClearCount((count) => count + 1);
   };
 
   return (
@@ -86,50 +90,58 @@ function App() {
         {!storageOk && (
           <p className="notice">이 브라우저에서는 저장이 안 돼요. 창을 닫으면 입력한 내용이 사라져요.</p>
         )}
-        {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={move} />}
-        {page === "settings" && <GuideNotice settings={settings} setSettings={setSettings} />}
-        {page === "home" && <HomePage courses={courses} settings={settings} onMove={move} />}
-        {page === "grades" && (
-          <GradesPage
-            courses={courses}
-            setCourses={setCourses}
-            majorType={settings.majorType}
-            hasGuide={settings.guide !== null}
-            generalList={settings.guide?.general}
-            received={received}
-            receiveCount={receiveCount}
-            onImportDone={() => setReceived(undefined)}
-            onMove={move}
-          />
-        )}
-        {page === "requirements" && <RequirementsPage courses={courses} settings={settings} onMove={move} />}
-        {page === "simulator" && (
-          <SimulatorPage courses={courses} settings={settings} sim={sim} setSim={setSim} />
-        )}
-        {page === "curriculum" && (
-          <CurriculumPage
-            courses={courses}
-            items={curriculum}
-            setItems={setCurriculum}
-            onApplyGuide={applyGuide}
-            onAddItems={addCurriculumItems}
-            settings={settings}
-          />
-        )}
-        {page === "settings" && (
-          <SettingsPage
-            backTo={from}
-            onBack={back}
-            settings={settings}
-            setSettings={setSettings}
-            backupData={{ courses, settings, sim, curriculum }}
-            onRestore={restore}
-            onClearGrades={clearGrades}
-            onClearAll={clearAll}
-            onApplyGuide={applyGuide}
-            onAddItems={addCurriculumItems}
-            onMove={move}
-          />
+        {/* 지우면 key가 바뀌어 화면을 새로 그림 → "되돌리기"처럼 화면이 따로 기억하던 것도 사라짐.
+            설정은 기억하는 과목이 없고, 새로 그리면 "지웠어요" 안내가 사라져서 그대로 둠 */}
+        <Fragment key={page === "settings" ? page : clearCount}>
+          {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={move} />}
+          {page === "settings" && <GuideNotice settings={settings} setSettings={setSettings} />}
+          {page === "home" && <HomePage courses={courses} settings={settings} onMove={move} />}
+          {page === "grades" && (
+            <GradesPage
+              courses={courses}
+              setCourses={setCourses}
+              majorType={settings.majorType}
+              hasGuide={settings.guide !== null}
+              generalList={settings.guide?.general}
+              received={received}
+              receiveCount={receiveCount}
+              onImportDone={() => setReceived(undefined)}
+              onMove={move}
+            />
+          )}
+          {page === "requirements" && <RequirementsPage courses={courses} settings={settings} onMove={move} />}
+          {page === "simulator" && (
+            <SimulatorPage courses={courses} settings={settings} sim={sim} setSim={setSim} />
+          )}
+          {page === "curriculum" && (
+            <CurriculumPage
+              courses={courses}
+              items={curriculum}
+              setItems={setCurriculum}
+              onApplyGuide={applyGuide}
+              onAddItems={addCurriculumItems}
+              settings={settings}
+              onMove={move}
+            />
+          )}
+          {page === "settings" && (
+            <SettingsPage
+              backTo={from}
+              onBack={back}
+              settings={settings}
+              setSettings={setSettings}
+              backupData={{ courses, settings, sim, curriculum }}
+              onRestore={restore}
+              onClearGrades={clearGrades}
+              onClearAll={clearAll}
+              onApplyGuide={applyGuide}
+              onAddItems={addCurriculumItems}
+              onMove={move}
+            />
+          )}
+        </Fragment>
+        {page !== "settings" && (
+          <ClearFooter courseCount={courses.length} onClearGrades={clearGrades} onClearAll={clearAll} />
         )}
       </main>
     </div>

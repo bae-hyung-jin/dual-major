@@ -219,9 +219,18 @@ h1 {
   align-items: baseline;
   margin-top: 28px;
 }
-.semester-title h3 {
+.semester-title h3,
+.semester-title h4 {
   margin: 0;
   font-size: 18px;
+}
+.major-title {
+  margin: 32px 0 8px;
+  font-size: 18px;
+}
+.major-title span {
+  margin-right: 4px;
+  color: var(--muted);
 }
 .semester-title span {
   color: var(--muted);
@@ -319,13 +328,6 @@ h1 {
   background-color: #a3a3a3;
 }
 
-.empty {
-  padding: 40px 0;
-  text-align: center;
-}
-.empty p {
-  margin-bottom: 20px;
-}
 
 /* ---------- 설정 ---------- */
 
@@ -683,4 +685,21 @@ a.sub-btn {
     padding: 8px;
     font-size: 16px;
   }
+}
+
+/* ---------- 맨 아래 캐시 지우기 ---------- */
+
+.clear-footer {
+  margin-top: 56px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.clear-footer .button-row {
+  justify-content: space-between;
+}
+.clear-footer .panel .button-row {
+  justify-content: flex-start;
+}
+.clear-footer .hint {
+  margin: 0;
 }

@@ -1,5 +1,5 @@
 // 교과과정표(몇 학년 몇 학기에 어떤 과목이 열리는지) 다루기.
-// 항목 = { id, grade(학년), term, kind(이수구분), code, name, credit }
+// 항목 = { id, grade(학년), term, kind(이수구분), code, name, credit, major(어느 학과의 표인지, 모르면 "") }
 import { TERMS } from "../data/constants.js";
 import { isEarned, parseCredit } from "./calc.js";
 import { isSameSubject, makeId } from "./course.js";
@@ -33,7 +33,8 @@ export function makeItem(raw, isDoubleMajor) {
   const name = String(raw?.name ?? "").trim();
   const credit = parseCredit(raw?.credit);
   if (!/^[1-6]$/.test(grade) || !term || !kind || !name || credit === null) return null;
-  return { id: raw.id || makeId(), grade, term, kind, code: String(raw.code ?? "").trim(), name, credit };
+  const major = typeof raw.major === "string" ? raw.major : "";
+  return { id: raw.id || makeId(), grade, term, kind, code: String(raw.code ?? "").trim(), name, credit, major };
 }
 
 // 엑셀·구글 시트에서 복사한 표 읽기. 칸은 탭, 줄은 줄바꿈으로 나뉘어 들어옴
@@ -68,11 +69,46 @@ export function parseCurriculumText(text, isDoubleMajor) {
   return { items, skipped };
 }
 
+// ---------- 설정에서 고른 학과와 맞추기 ----------
+
+// 설정에서 고른 전공들: [{ area: "주전공", name }, { area: "복수전공", name }]. 학과를 안 골랐으면 []
+export function getMajors({ guide, majorType }) {
+  if (!guide) return [];
+  const majors = [{ area: "주전공", name: guide.major }];
+  if (majorType === "double" && guide.second) majors.push({ area: "복수전공", name: guide.second });
+  return majors;
+}
+
+const findMajor = (item, majors) => majors.find((m) => m.area === KINDS[item.kind]);
+
+// 새로 넣는 과목에 어느 학과의 표인지 적어 둠. 나중에 학과를 바꿔도 다른 학과 과목이 섞이지 않음
+export const tagMajor = (items, settings) => {
+  const majors = getMajors(settings);
+  return items.map((item) => ({ ...item, major: findMajor(item, majors)?.name ?? "" }));
+};
+
+// 과목을 전공별로 나눔. others = 교양처럼 전공이 아닌 과목, hidden = 지금 설정에 없는 학과의 과목
+export function splitByMajor(items, settings) {
+  const majors = getMajors(settings);
+  if (majors.length === 0) return { sections: [], others: items, hidden: [] };
+  const hidden = items.filter((i) => i.major && findMajor(i, majors)?.name !== i.major);
+  const shown = items.filter((i) => !hidden.includes(i));
+  return {
+    sections: majors.map((m) => ({ ...m, items: shown.filter((i) => findMajor(i, majors) === m) })),
+    others: shown.filter((i) => !findMajor(i, majors)),
+    hidden,
+  };
+}
+
+// 주전공과 복수전공에 이름이 같은 과목이 있어도 서로 덮어쓰지 않게 함
+const isSameItem = (a, b) =>
+  isSameSubject(a, b) && (a.major && b.major ? a.major === b.major : KINDS[a.kind] === KINDS[b.kind]);
+
 // 이미 있는 과목이면 새 내용으로 바꾸고, 없으면 뒤에 붙임
 export function mergeItems(items, incoming) {
   let result = items;
   for (const item of incoming) {
-    const old = result.find((i) => isSameSubject(i, item));
+    const old = result.find((i) => isSameItem(i, item));
     result = old ? result.map((i) => (i === old ? { ...item, id: old.id } : i)) : [...result, item];
   }
   return result;

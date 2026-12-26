@@ -1,4 +1,6 @@
-// 교과과정표 예시. 2022 교육과정에서 멀티미디어전공 3·4학년만 정리한 것이라 학교 표와 비교가 필요함
+// 앱에 들어 있는 교과과정표. 학과와 입학 연도가 맞을 때만 보여 줌.
+// 멀티미디어전공은 2022 교육과정에서 3·4학년만 정리한 예시라 학교 표와 비교가 필요함
+export const MULTIMEDIA_MAJOR = "미디어콘텐츠학부 멀티미디어전공";
 const MULTIMEDIA = [
   ["3", "10", "전필", "U755310", "웹콘텐츠제작", 3],
   ["3", "10", "전선", "U757311", "인공지능데이터사이언스", 2],
@@ -14,6 +16,19 @@ const MULTIMEDIA = [
   ["4", "20", "전선", "U757307", "멀티미디어포트폴리오제작", 2],
   ["4", "20", "전선", "U757303", "웹프로그래밍실무", 2],
 ];
-export const MULTIMEDIA_CURRICULUM = MULTIMEDIA.map(([grade, term, kind, code, name, credit]) => ({
-  grade, term, kind, code, name, credit,
-}));
+const toRaw = ([grade, term, kind, code, name, credit]) => ({ grade, term, kind, code, name, credit });
+export const MULTIMEDIA_CURRICULUM = MULTIMEDIA.map(toRaw);
+
+// 새 학과의 표를 확인하면 여기에 한 줄 더하면 됨. years는 이 표가 맞는 입학 연도
+const CURRICULA = [
+  {
+    major: MULTIMEDIA_MAJOR,
+    years: ["2022"],
+    label: "3·4학년 예시",
+    note: "예시는 2022 교육과정을 정리한 표예요. 1·2학년 과목은 없으니 학교 교과과정표와 비교해 주세요.",
+    items: MULTIMEDIA_CURRICULUM,
+  },
+];
+
+export const findCurriculum = (major, year) =>
+  CURRICULA.find((c) => c.major === major && c.years.includes(year)) ?? null;

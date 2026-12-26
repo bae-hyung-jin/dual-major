@@ -7,8 +7,12 @@ import {
 } from "../src/lib/calc.js";
 import { assumePassed, findOldRetakes, findRetakable, makeCourse, mergeCourses } from "../src/lib/course.js";
 import { getNextStep, getPageLabel, readPlace } from "../src/lib/pages.js";
-import { getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText } from "../src/lib/curriculum.js";
-import { MULTIMEDIA_CURRICULUM } from "../src/data/presets.js";
+import {
+  getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText, splitByMajor, tagMajor,
+} from "../src/lib/curriculum.js";
+import { APP_GUIDE } from "../src/data/guide.js";
+import { getCurriculumPage } from "../src/data/curriculumPages.js";
+import { findCurriculum, MULTIMEDIA_CURRICULUM, MULTIMEDIA_MAJOR } from "../src/data/presets.js";
 import { getAppUrl, listenForGrades, makeBookmarklet, PORTAL_ORIGIN } from "../src/lib/bookmarklet.js";
 import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
 import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
@@ -237,7 +241,7 @@ test("시트에서 복사한 표 읽기: 제목 줄 순서, 빈 줄, 못 읽는 
     "\t3\t1\t전필\tU1\t웹제작\t3\t공통", "\t3\t2\t전선\tU2\t앱제작\t\t", "\t\t\t\t\t\t29",
   ].join("\r\n");
   const { items, skipped } = parseCurriculumText(text, false);
-  assert.deepEqual(items.map(({ id: _id, ...rest }) => rest), [{ grade: "3", term: "10", kind: "전필", code: "U1", name: "웹제작", credit: 3 }]);
+  assert.deepEqual(items.map(({ id: _id, ...rest }) => rest), [{ grade: "3", term: "10", kind: "전필", code: "U1", name: "웹제작", credit: 3, major: "" }]);
   assert.deepEqual(skipped, ["앱제작"]);
   assert.equal(parseCurriculumText("2,2학기,전선,알고리즘,3", true).items[0].kind, "복선");
   assert.deepEqual(parseCurriculumText("아무 말", false), { items: [], skipped: [] });
@@ -365,4 +369,42 @@ test("다음 단계: 학과 → 성적 → 남은 학점, 순서를 바꿔 시�
   assert.equal(getNextStep("grades", true, 0), null);
   assert.equal(getNextStep("grades", false, 5).page, "settings");
   assert.equal(getNextStep("grades", true, 5).page, "home");
+});
+
+test("교과과정표: 설정의 전공마다 나누고, 다른 학과 과목은 섞지 않음", () => {
+  const both = { majorType: "double", guide: { year: "2022", major: MULTIMEDIA_MAJOR, second: "소프트웨어학부 컴퓨터공학전공" } };
+  const make = (kind, name) => makeItem({ grade: "2", term: "20", kind, name, credit: 3 });
+  const items = tagMajor([make("전선", "자바프로그래밍"), make("복선", "자바프로그래밍"), make("교필", "교양")], both);
+  assert.deepEqual(items.map((i) => i.major), [MULTIMEDIA_MAJOR, "소프트웨어학부 컴퓨터공학전공", ""]);
+  // 이름이 같아도 주전공과 복수전공은 따로, 같은 전공이면 하나로
+  assert.equal(items.reduce((list, item) => mergeItems(list, [item]), []).length, 3);
+  assert.equal(mergeItems(items, [items[0]]).length, 3);
+
+  const names = (settings) => {
+    const { sections, others, hidden } = splitByMajor(items, settings);
+    return [sections.map((s) => [s.area, s.items.length]), others.length, hidden.length];
+  };
+  assert.deepEqual(names(both), [[["주전공", 1], ["복수전공", 1]], 1, 0]);
+  assert.deepEqual(names({ ...both, majorType: "single" }), [[["주전공", 1]], 1, 1]);
+  assert.deepEqual(names({ ...both, guide: { ...both.guide, major: "건축학과" } }), [[["주전공", 0], ["복수전공", 1]], 1, 1]);
+  assert.deepEqual(names({ majorType: "double", guide: null }), [[], 3, 0]);
+});
+
+test("앱에 든 교과과정표는 학과와 입학 연도가 맞을 때만", () => {
+  assert.equal(findCurriculum(MULTIMEDIA_MAJOR, "2022").items.length, 13);
+  assert.equal(findCurriculum(MULTIMEDIA_MAJOR, "2024"), null);
+  assert.equal(findCurriculum("미디어콘텐츠학부 영상미디어전공", "2022"), null);
+});
+
+test("학과 홈페이지 주소: 2026년 학과는 모두 있고, 이름이 비슷한 다른 학과로 안 감", () => {
+  const page = (name) => getCurriculumPage(name)?.match(/ac\.kr\/(\w+)\//)[1] ?? null;
+  assert.equal(page("소프트웨어학부 컴퓨터공학전공"), "computer");
+  assert.equal(page(MULTIMEDIA_MAJOR), "multimedia");
+  assert.equal(page("디자인학과"), "swdesign");
+  assert.equal(page("융합디자인학과"), null);
+  assert.equal(page("사회복지학부 복지행정학전공"), "socialwelfare");
+  assert.equal(page("비전학부 사회복지학전공"), null);
+  assert.equal(page("비전학부 바이오코스메틱전공"), null);
+  const missing = APP_GUIDE.years.find((y) => y.year === "2026").departments.map((d) => d.name).filter((n) => !page(n));
+  assert.deepEqual(missing.filter((n) => !/^비전학부|^자유전공학부$/.test(n)), []);
 });
