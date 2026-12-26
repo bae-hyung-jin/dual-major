@@ -84,7 +84,7 @@ const CURRICULA = [
     major: MULTIMEDIA_MAJOR,
     years: ["2022"],
     label: "3·4학년 예시",
-    note: "예시는 2022 교육과정을 정리한 표예요. 1·2학년 과목은 없으니 학교 교과과정표와 비교해 주세요.",
+    note: "2022 교육과정에서 3·4학년만 정리한 예시예요. 1·2학년 과목은 학과 홈페이지에서 가져오면 나와요.",
     items: MULTIMEDIA_CURRICULUM,
   },
   media2026("미디어콘텐츠학부", MEDIA_COMMON_2026),

@@ -1,6 +1,7 @@
 // 비교과와 CUKI 마일리지. 학점이 아니라서 학점 계산에는 안 들어가고 따로 보여 줌
 
-// 처음 기준은 gradcheck-su(sql/schema.sql)에서 옮김. 학교 자료로는 아직 확인하지 못해서 화면에서 고칠 수 있음
+// 처음 기준은 gradcheck-su(sql/schema.sql)에서 옮겼고, SEMS+의 "비교과 졸업인증" 화면과 같은 것을 확인함(2026년 12월).
+// 학생마다 기준이 다를 수 있어서 화면에서 고칠 수 있음
 export const EXTRA_ITEMS = [
   { name: "민주시민", unit: "개", required: 1 },
   { name: "창의인재", unit: "개", required: 1 },
@@ -28,3 +29,14 @@ export const getExtraRows = (extra) =>
     const { required, done } = extra[name];
     return { name, unit, required, done, left: Math.max(0, required - done) };
   });
+
+// "비교과 가져오기" 북마크가 보낸 것에서 쓸 수 있는 항목만 고름: [{ name, unit, required, done }]
+export const readExtraPayload = (payload) => {
+  const list = Array.isArray(payload?.items) ? payload.items : [];
+  return EXTRA_ITEMS.flatMap(({ name, unit }) => {
+    const found = list.find((item) => item?.name === name);
+    return isCount(found?.required) && isCount(found?.done)
+      ? [{ name, unit, required: found.required, done: found.done }]
+      : [];
+  });
+};

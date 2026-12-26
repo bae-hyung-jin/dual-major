@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Nav from "./components/Nav";
 import ClearFooter from "./components/ClearFooter";
 import GuideNotice from "./components/GuideNotice";
@@ -11,6 +11,7 @@ import { listenForBookmark } from "./lib/bookmarklet";
 import { mergeItems, tagMajor } from "./lib/curriculum";
 import { fillGeAreas } from "./lib/general";
 import { getPageLabel } from "./lib/pages";
+import { addReadyItems, findEmptied } from "./lib/ready";
 import { canSave, getEmptyData, load, onOtherTabSave, save } from "./lib/storage";
 import { usePage } from "./lib/usePage";
 import "./App.css";
@@ -39,7 +40,7 @@ function App() {
   const [view, setView] = useSavedState("view"); // 접어 둔 목록 같은 보기 설정
   const { page, from, move, back } = usePage();
   const [storageOk] = useState(canSave);
-  // 북마크가 보낸 것: { grades: 성적, curriculum: 교과과정표 }. 연결에 실패하면 null, 받은 게 없으면 undefined
+  // 북마크가 보낸 것: { grades: 성적, curriculum: 교과과정표, extra: 비교과 }. 연결에 실패하면 null, 받은 게 없으면 undefined
   const [received, setReceived] = useState({});
   const [receiveCount, setReceiveCount] = useState(0);
 
@@ -48,7 +49,7 @@ function App() {
       listenForBookmark(window, (kind, payload) => {
         setReceived({ [kind]: payload });
         setReceiveCount((count) => count + 1);
-        move(kind); // 화면 이름(grades, curriculum)과 같음
+        move(kind === "extra" ? "home" : kind); // 비교과는 메인에 있고, 나머지는 화면 이름과 같음
       }),
     [move],
   );
@@ -59,7 +60,20 @@ function App() {
     setCourses((list) => fillGeAreas(list, next.guide.general));
   };
 
-  const addCurriculumItems = (incoming) => setCurriculum((items) => mergeItems(items, tagMajor(incoming, settings)));
+  // 화면에 보이는 교과과정표: 저장된 과목에, 앱에 표가 있는 학과는 그 표까지
+  const { emptied } = view;
+  const shownCurriculum = useMemo(() => addReadyItems(curriculum, settings, emptied), [curriculum, settings, emptied]);
+
+  // 한 과목만 더하면 보이던 표에 붙이고, 표를 통째로 넣으면 앱의 표 대신 넣은 표를 씀
+  const addCurriculumItems = (incoming) =>
+    setCurriculum(mergeItems(incoming.length === 1 ? shownCurriculum : curriculum, tagMajor(incoming, settings)));
+
+  const changeCurriculum = (next) => {
+    setCurriculum(next);
+    // 과목을 모두 지운 학과는 앱의 표로 다시 채우지 않음
+    const names = findEmptied(shownCurriculum, next, settings);
+    if (names.length > 0) setView({ ...view, emptied: [...emptied, ...names] });
+  };
 
   // 백업 파일에서 되살리기: 여섯 가지를 한꺼번에 바꿈
   const restore = (data) => {
@@ -76,7 +90,7 @@ function App() {
     const empty = getEmptyData();
     setCourses(empty.courses);
     setSim(empty.sim);
-    setView(empty.view); // 접어 둔 학기에 새 성적을 넣으면 안 보이니까 모두 펼침
+    setView({ ...empty.view, emptied }); // 접어 둔 학기에 새 성적을 넣으면 안 보이니까 모두 펼침
     setReceived({});
   };
   const clearAll = () => {
@@ -99,9 +113,12 @@ function App() {
           <HomePage
             courses={courses}
             settings={settings}
-            hasCurriculum={curriculum.length > 0}
+            hasCurriculum={shownCurriculum.length > 0}
             extra={extra}
             setExtra={setExtra}
+            received={received.extra}
+            receiveCount={receiveCount}
+            onImportDone={() => setReceived({})}
             view={view}
             setView={setView}
             onMove={move}
@@ -128,8 +145,8 @@ function App() {
         {page === "curriculum" && (
           <CurriculumPage
             courses={courses}
-            items={curriculum}
-            setItems={setCurriculum}
+            items={shownCurriculum}
+            setItems={changeCurriculum}
             onApplyGuide={applyGuide}
             onAddItems={addCurriculumItems}
             settings={settings}

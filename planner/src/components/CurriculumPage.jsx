@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { editItem, getItemStatus, splitByMajor } from "../lib/curriculum";
+import { jumpTo } from "../lib/jump";
 import AddBox from "./AddBox";
 import CurriculumAdd from "./CurriculumAdd";
 import CurriculumList from "./CurriculumList";
@@ -98,7 +99,18 @@ function CurriculumPage({
               </label>
             )}
             {sections.map(({ area, name, items: list }) => (
-              <MajorCurriculum key={area} area={area} name={name} items={list} {...listProps} />
+              <MajorCurriculum
+                key={area}
+                area={area}
+                name={name}
+                items={list}
+                year={settings.guide.year}
+                onOpenAdd={() => {
+                  setIsOpen(true);
+                  jumpTo("add");
+                }}
+                {...listProps}
+              />
             ))}
             {others.length > 0 && (
               <section>

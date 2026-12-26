@@ -17,7 +17,8 @@ import { getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_OR
 import { pickItems, readCurriculumPayload } from "../src/lib/curriculumImport.js";
 import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
 import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
-import { getExtraRows, normalizeExtra } from "../src/lib/extra.js";
+import { getExtraRows, normalizeExtra, readExtraPayload } from "../src/lib/extra.js";
+import { addReadyItems, findEmptied } from "../src/lib/ready.js";
 import { isFolded, normalizeView, toggleFold } from "../src/lib/view.js";
 import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
 
@@ -307,7 +308,7 @@ test("교과과정표 고치기와 대치과목", () => {
 });
 
 test("백업 파일: 저장했다가 되살리면 그대로, 다른 파일은 거절", () => {
-  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(MULTIMEDIA_CURRICULUM[0])], extra: { ...normalizeExtra(null), 실용인: { required: 2, done: 1 } }, view: { hideDone: true, folded: ["grades:2025-10"] } };
+  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(MULTIMEDIA_CURRICULUM[0])], extra: { ...normalizeExtra(null), 실용인: { required: 2, done: 1 } }, view: { hideDone: true, folded: ["grades:2025-10"], emptied: [] } };
   data.settings.majorType = "single";
   assert.deepEqual(parseBackup(makeBackup(data)), data);
   assert.equal(parseBackup('{"courses":[]}'), null);
@@ -337,7 +338,7 @@ test("수강 중인 과목을 통과로 보기: 이미 이수한 과목의 재�
 const readSource = (name) => readFileSync(new URL(`../src/bookmarklet/${name}.js`, import.meta.url), "utf8");
 
 test("북마크 주소: 주석이 없고 문법이 맞고, 같이 쓰는 코드와 앱 주소가 들어감", () => {
-  for (const name of ["collect", "curriculum"]) {
+  for (const name of ["collect", "curriculum", "extra"]) {
     const url = makeBookmarklet(readSource(name), readSource("shared"), 'https://example.com/a"$&b');
     assert.ok(url.startsWith("javascript:"));
     const code = decodeURIComponent(url.slice("javascript:".length));
@@ -347,7 +348,8 @@ test("북마크 주소: 주석이 없고 문법이 맞고, 같이 쓰는 코드�
     assert.ok(code.endsWith(String.raw`)("https://example.com/a\"$&b");`));
     new Function(code); // 문법이 틀리면 여기서 에러가 남
   }
-  assert.doesNotMatch(readSource("curriculum"), /fetch\(|XMLHttpRequest|\.submit\(/); // 학교의 다른 페이지를 부르지 않음
+  // 교과과정표와 비교과 북마크는 학교의 다른 페이지를 부르지 않음
+  for (const name of ["curriculum", "extra"]) assert.doesNotMatch(readSource(name), /fetch\(|XMLHttpRequest|\.submit\(/);
 });
 
 test("앱 주소: 웹이면 # 뒤를 빼고, 파일로 열었으면 빈 글자", () => {
@@ -517,12 +519,12 @@ test("학과 홈페이지 주소: 2026년 학과는 모두 있고, 이름이 비
 
 test("보기 설정: 접었다 펼치기, 이상한 값은 모두 펼침", () => {
   const start = normalizeView(null);
-  assert.deepEqual(start, { hideDone: false, folded: [] });
+  assert.deepEqual(start, { hideDone: false, folded: [], emptied: [] });
   const folded = toggleFold(start, "grades:2025-10");
   assert.ok(isFolded(folded, "grades:2025-10"));
   assert.ok(!isFolded(folded, "grades:2025-20"));
   assert.deepEqual(toggleFold(folded, "grades:2025-10"), start);
-  assert.deepEqual(normalizeView({ hideDone: "네", folded: ["가", 3, null] }), { hideDone: false, folded: ["가"] });
+  assert.deepEqual(normalizeView({ hideDone: "네", folded: ["가", 3, null] }), { hideDone: false, folded: ["가"], emptied: [] });
   assert.deepEqual(normalizeView({ folded: "가" }).folded, []);
 });
 
@@ -539,4 +541,28 @@ test("비교과와 CUKI: 처음 값, 남은 만큼, 이상한 값", () => {
   const some = normalizeExtra({ 민주시민: { done: 3 }, "CUKI 마일리지": { required: 100, done: 40 }, 창의인재: { required: -1, done: "많이" }, 엉뚱: { done: 1 } });
   assert.deepEqual(getExtraRows(some).map((r) => [r.done, r.required, r.left]), [[3, 1, 0], [0, 1, 1], [0, 1, 1], [40, 100, 60]]);
   assert.deepEqual(Object.keys(some), ["민주시민", "창의인재", "실용인", "CUKI 마일리지"]);
+});
+
+test("비교과 북마크가 보낸 것: 아는 항목의 숫자만 씀", () => {
+  const items = [
+    { name: "민주시민", required: 1, done: 3 },
+    { name: "실용인", required: 1, done: "2" },
+    { name: "CUKI 마일리지", required: 150, done: 200 },
+    { name: "모르는 것", required: 1, done: 1 },
+  ];
+  assert.deepEqual(readExtraPayload({ items }).map((i) => [i.name, i.required, i.done]), [["민주시민", 1, 3], ["CUKI 마일리지", 150, 200]]);
+  assert.deepEqual(readExtraPayload(null), []);
+});
+
+test("앱의 교과과정표 바로 보여 주기: 내 학과와 연도가 맞고, 과목이 없고, 일부러 비우지 않았을 때만", () => {
+  const settings = { majorType: "double", guide: { year: "2022", major: MULTIMEDIA_MAJOR, second: "소프트웨어학부 컴퓨터공학전공" } };
+  const shown = addReadyItems([], settings, []);
+  assert.equal(shown.length, MULTIMEDIA_CURRICULUM.length);
+  assert.ok(shown.every((i) => i.major === MULTIMEDIA_MAJOR));
+  assert.deepEqual(addReadyItems([], settings, [MULTIMEDIA_MAJOR]), []);
+  assert.deepEqual(addReadyItems([], { ...settings, guide: { ...settings.guide, year: "2021" } }, []), []);
+  assert.deepEqual(addReadyItems([], { ...settings, guide: null }, []), []);
+  assert.deepEqual(addReadyItems([shown[0]], settings, []), [shown[0]]); // 이미 과목이 있으면 그대로
+  assert.deepEqual(findEmptied(shown, [], settings), [MULTIMEDIA_MAJOR]);
+  assert.deepEqual(findEmptied(shown, shown.slice(1), settings), []);
 });
