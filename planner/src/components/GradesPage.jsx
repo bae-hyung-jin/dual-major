@@ -14,7 +14,7 @@ const EMPTY_COURSE = { ...getNowSemester(), name: "", credit: "", grade: "", are
 
 // 성적: 넣는 방법은 "성적 넣기" 상자 하나에 모여 있고, 그 아래에 합계와 학기별 성적이 나옴
 function GradesPage({
-  courses, setCourses, majorType, hasGuide, generalList, received, receiveCount, onImportDone, onMove,
+  courses, setCourses, majorType, hasGuide, generalList, received, receiveCount, onImportDone, view, setView, onMove,
 }) {
   const [isOpen, setIsOpen] = useState(courses.length === 0);
   const [message, setMessage] = useState(""); // 방금 가져온 결과
@@ -106,16 +106,21 @@ function GradesPage({
       {courses.length > 0 && (
         <>
           <GpaSummary courses={courses} />
-          {groupBySemester(courses).map((group) => (
-            <SemesterTable
-              key={group.key}
-              label={group.label}
-              courses={group.courses}
-              majorType={majorType}
-              onUpdate={updateCourse}
-              onDelete={deleteCourse}
-            />
-          ))}
+          <div id="list">
+            {groupBySemester(courses).map((group) => (
+              <SemesterTable
+                key={group.key}
+                semesterKey={group.key}
+                label={group.label}
+                courses={group.courses}
+                majorType={majorType}
+                view={view}
+                setView={setView}
+                onUpdate={updateCourse}
+                onDelete={deleteCourse}
+              />
+            ))}
+          </div>
           <p className="hint">
             P는 이수 학점에만, F는 평균 평점에만 들어가요. N(불합격), R(재수강 전 성적), W(수강 취소), I와 성적 미정은 둘 다
             빠져요.

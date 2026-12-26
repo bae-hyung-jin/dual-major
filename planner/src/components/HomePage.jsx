@@ -8,7 +8,7 @@ import GraduationPlan from "./GraduationPlan";
 const formatGpa = (courses) => getGpa(courses).average?.toFixed(2) ?? "-";
 
 // 메인: 할 일 두 가지(내 학과, 내 성적)가 남았으면 그것부터, 하나라도 넣었으면 졸업까지 남은 학점을 한 화면에 모아 보여 줌
-function HomePage({ courses, settings, hasCurriculum, onMove }) {
+function HomePage({ courses, settings, hasCurriculum, view, setView, onMove }) {
   const { guide, geRequired } = settings;
   const isDouble = settings.majorType === "double";
   const hasCourses = courses.length > 0;
@@ -55,19 +55,28 @@ function HomePage({ courses, settings, hasCurriculum, onMove }) {
       {(guide || hasCourses) && (
         <>
           <GraduationPlan courses={courses} settings={settings} />
-          <h2 className="section-title">영역별 남은 학점</h2>
+          <h2 className="section-title" id="areas">영역별 남은 학점</h2>
+          {hasCourses && <p className="hint">영역에 마우스를 올리거나 누르면 들은 과목이 보여요.</p>}
           <AreaProgress courses={courses} settings={settings} />
           {/* 2017년 이전 입학자처럼 대영역이 없으면(모두 0) 안 보여 줌 */}
           {Object.values(geRequired).some((credit) => credit > 0) && (
             <>
-              <h2 className="section-title">교양 대영역</h2>
+              <h2 className="section-title" id="ge-areas">교양 대영역</h2>
               <GeProgress courses={courses} geRequired={geRequired} />
-              {guide?.general && <GeneralLeft list={guide.general} courses={courses} geRequired={geRequired} />}
+              {guide?.general && (
+                <GeneralLeft
+                  list={guide.general}
+                  courses={courses}
+                  geRequired={geRequired}
+                  view={view}
+                  setView={setView}
+                />
+              )}
             </>
           )}
           {hasCourses && (
             <>
-              <h2 className="section-title">평균 평점</h2>
+              <h2 className="section-title" id="gpa">평균 평점</h2>
               <dl className="gpa">
                 <div>
                   <dt>전체</dt>

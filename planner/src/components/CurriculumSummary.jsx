@@ -32,7 +32,7 @@ function CurriculumSummary({ items, courses, settings }) {
 
   return (
     <>
-      <h2 className="section-title">남은 전공</h2>
+      <h2 className="section-title" id="major-left">남은 전공</h2>
       <ul className="plain-list">
         {areas.map((area) => (
           <li key={area}>

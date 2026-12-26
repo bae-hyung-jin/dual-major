@@ -9,6 +9,7 @@ import MajorCurriculum from "./MajorCurriculum";
 // 교과과정표: 과목 넣는 방법은 상자 하나에 모여 있고, 그 아래에 남은 전공과 학과별 과목이 나옴
 function CurriculumPage({
   courses, items, setItems, onAddItems, settings, onApplyGuide, onMove, received, receiveCount, onImportDone,
+  view, setView,
 }) {
   // 과목마다 이수 상태를 한 번만 계산해서 아래에서 같이 씀
   const withStatus = items.map((item) => ({ ...item, status: getItemStatus(item, courses) }));
@@ -42,6 +43,10 @@ function CurriculumPage({
     const ids = new Set(targets.map((i) => i.id));
     setItems(items.filter((i) => !ids.has(i.id)));
   };
+
+  // 과목 목록들이 똑같이 받는 것
+  const listProps = { courses, view, setView, onUpdate: updateItem, onDelete: deleteItems };
+  const doneCount = shown.filter((i) => i.status === "이수").length;
 
   return (
     <>
@@ -81,27 +86,31 @@ function CurriculumPage({
       {shown.length > 0 && (
         <>
           <CurriculumSummary items={shown} courses={courses} settings={settings} />
-          {sections.map(({ area, name, items: list }) => (
-            <MajorCurriculum
-              key={area}
-              area={area}
-              name={name}
-              items={list}
-              courses={courses}
-              onUpdate={updateItem}
-              onDelete={deleteItems}
-            />
-          ))}
+          <div id="list">
+            {doneCount > 0 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={view.hideDone}
+                  onChange={(e) => setView({ ...view, hideDone: e.target.checked })}
+                />
+                들은 과목 {doneCount}개 숨기기
+              </label>
+            )}
+            {sections.map(({ area, name, items: list }) => (
+              <MajorCurriculum key={area} area={area} name={name} items={list} {...listProps} />
+            ))}
+            {others.length > 0 && (
+              <section>
+                {sections.length > 0 && <h3 className="major-title">그 밖의 과목</h3>}
+                <p>
+                  {others.length}과목 중 {others.filter((i) => i.status === "이수").length}과목을 들었어요.
+                </p>
+                <CurriculumList listKey="그 밖" items={others} {...listProps} />
+              </section>
+            )}
+          </div>
         </>
-      )}
-      {others.length > 0 && (
-        <section>
-          {sections.length > 0 && <h3 className="major-title">그 밖의 과목</h3>}
-          <p>
-            {others.length}과목 중 {others.filter((i) => i.status === "이수").length}과목을 들었어요.
-          </p>
-          <CurriculumList items={others} courses={courses} onUpdate={updateItem} onDelete={deleteItems} />
-        </section>
       )}
       {hidden.length > 0 && (
         <div className="notice undo plain">

@@ -1,10 +1,49 @@
-// 화면 목록. 메뉴와 "돌아가기" 버튼이 같이 씀
+// 화면 목록. 메뉴와 "돌아가기" 버튼이 같이 씀. sections는 메뉴를 펼치면 나오는 그 화면 안의 자리이고, id는 그 자리의 id와 같음
 export const PAGES = [
-  { id: "home", label: "메인" },
-  { id: "grades", label: "성적" },
-  { id: "curriculum", label: "교과과정표" },
-  { id: "simulator", label: "시뮬레이터" },
-  { id: "settings", label: "설정" },
+  {
+    id: "home",
+    label: "메인",
+    sections: [
+      { id: "areas", label: "영역별 남은 학점" },
+      { id: "ge-areas", label: "교양 대영역" },
+      { id: "gpa", label: "평균 평점" },
+    ],
+  },
+  {
+    id: "grades",
+    label: "성적",
+    sections: [
+      { id: "add", label: "성적 넣기" },
+      { id: "list", label: "학기별 성적" },
+    ],
+  },
+  {
+    id: "curriculum",
+    label: "교과과정표",
+    sections: [
+      { id: "add", label: "과목 넣기" },
+      { id: "major-left", label: "남은 전공" },
+      { id: "list", label: "학년별 과목" },
+    ],
+  },
+  {
+    id: "simulator",
+    label: "시뮬레이터",
+    sections: [
+      { id: "this-semester", label: "이번 학기 과목" },
+      { id: "target", label: "목표 평점" },
+      { id: "cut", label: "상대평가 A 인원" },
+    ],
+  },
+  {
+    id: "settings",
+    label: "설정",
+    sections: [
+      { id: "my-major", label: "내 전공" },
+      { id: "credits", label: "필요 학점 직접 고치기" },
+      { id: "my-data", label: "저장과 캐시 지우기" },
+    ],
+  },
 ];
 
 const isPage = (id) => PAGES.some((page) => page.id === id);

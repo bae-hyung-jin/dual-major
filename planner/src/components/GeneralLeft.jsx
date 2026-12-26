@@ -1,15 +1,15 @@
 import { getGeneralLeft } from "../lib/general";
+import Fold from "./Fold";
 
 const getName = (course) => `${course.name}${course.taking ? "(수강 중)" : ""}`;
 
 // 안내서에서 읽은 교양필수 가운데 아직 안 들은 과목
-function GeneralLeft({ list, courses, geRequired }) {
+function GeneralLeft({ list, courses, geRequired, view, setView }) {
   const groups = getGeneralLeft(list, courses, geRequired);
   if (groups.length === 0) return <p className="hint">안내서에 있는 교양필수를 모두 들었어요.</p>;
 
   return (
-    <>
-      <h3 className="list-title">남은 교양필수</h3>
+    <Fold foldKey="general" view={view} setView={setView} title="남은 교양필수">
       <ul className="plain-list">
         {groups.map((group) => {
           // 기초학업(계열)은 계열마다 나눠서 보여 줌
@@ -32,7 +32,7 @@ function GeneralLeft({ list, courses, geRequired }) {
           );
         })}
       </ul>
-    </>
+    </Fold>
   );
 }
 

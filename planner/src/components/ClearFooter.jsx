@@ -1,9 +1,10 @@
+import { jumpTo } from "../lib/jump";
+
 // 화면 맨 아래의 "캐시 지우기". 누르면 저장과 지우기가 모여 있는 설정의 "저장된 내 정보"로 바로 감
 function ClearFooter({ onMove }) {
   const handleClick = () => {
     onMove("settings");
-    // 설정 화면이 그려진 다음에 그 자리로 내려감
-    setTimeout(() => document.getElementById("my-data")?.scrollIntoView?.(), 0);
+    jumpTo("my-data");
   };
 
   return (

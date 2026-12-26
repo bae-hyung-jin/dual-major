@@ -4,21 +4,22 @@ import { countsForGpa, getEarnedCredits, getGpa, isGeneral } from "../lib/calc";
 import { suggestGeArea } from "../lib/course";
 import AreaSelect from "./AreaSelect";
 import CourseForm from "./CourseForm";
+import Fold from "./Fold";
 import GeAreaSelect from "./GeAreaSelect";
 
-// 한 학기의 성적표. data-label은 폰 화면에서 표를 카드로 바꿀 때 칸 이름으로 씀(App.css)
-function SemesterTable({ label, courses, majorType, onUpdate, onDelete }) {
+// 한 학기의 성적표. 학기 이름을 누르면 접힘. data-label은 폰 화면에서 표를 카드로 바꿀 때 칸 이름으로 씀(App.css)
+function SemesterTable({ semesterKey, label, courses, majorType, view, setView, onUpdate, onDelete }) {
   const [editingId, setEditingId] = useState(null);
   const { average } = getGpa(courses);
 
   return (
-    <section>
-      <div className="semester-title">
-        <h3>{label}</h3>
-        <span>
-          {getEarnedCredits(courses)}학점, 평균 {average === null ? "-" : average.toFixed(2)}
-        </span>
-      </div>
+    <Fold
+      foldKey={`grades:${semesterKey}`}
+      view={view}
+      setView={setView}
+      title={label}
+      side={`${courses.length}과목, ${getEarnedCredits(courses)}학점, 평균 ${average === null ? "-" : average.toFixed(2)}`}
+    >
       <table className="course-table">
         <thead>
           <tr>
@@ -71,10 +72,10 @@ function SemesterTable({ label, courses, majorType, onUpdate, onDelete }) {
                 <td data-label="평점">{countsForGpa(c) ? GRADE_POINTS[c.grade] : "-"}</td>
                 <td data-label="최종성적">{countsForGpa(c) ? GRADE_POINTS[c.grade] * c.credit : "-"}</td>
                 <td className="actions">
-                  <button type="button" className="sub-btn" aria-label={`${c.name} 수정`} onClick={() => setEditingId(c.id)}>
+                  <button type="button" className="sub-btn row-btn" aria-label={`${c.name} 수정`} onClick={() => setEditingId(c.id)}>
                     수정
                   </button>
-                  <button type="button" className="delete-btn" aria-label={`${c.name} 삭제`} onClick={() => onDelete(c.id)}>
+                  <button type="button" className="delete-btn row-btn" aria-label={`${c.name} 삭제`} onClick={() => onDelete(c.id)}>
                     삭제
                   </button>
                 </td>
@@ -83,7 +84,7 @@ function SemesterTable({ label, courses, majorType, onUpdate, onDelete }) {
           )}
         </tbody>
       </table>
-    </section>
+    </Fold>
   );
 }
 
