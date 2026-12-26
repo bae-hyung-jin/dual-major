@@ -2,6 +2,7 @@
 import collectSource from "../bookmarklet/collect.js?raw";
 import { PORTAL_ORIGIN } from "../lib/bookmarklet";
 import BookmarkSetup from "./BookmarkSetup";
+import SchoolLink from "./SchoolLink";
 
 // 북마크로 성적을 가져오는 방법 안내
 function BookmarkGuide({ appUrl }) {
@@ -12,11 +13,11 @@ function BookmarkGuide({ appUrl }) {
       <h3>성적을 가져올 때</h3>
       <ol>
         <li>
-          <a href={PORTAL_ORIGIN} target="_blank" rel="noreferrer">학교 포털</a>에 로그인하고 성적조회 화면(학사서비스 &gt; 성적정보)을 열어요.
+          <SchoolLink href={PORTAL_ORIGIN}>학교 포털</SchoolLink>에 로그인하고 성적조회 화면(학사서비스 &gt; 성적정보)을 열어요.
         </li>
         <li>북마크바의 &ldquo;성적 가져오기&rdquo;를 눌러요.</li>
         {appUrl ? (
-          <li>학점계산기가 새 탭으로 열리면 과목을 확인하고 넣어요.</li>
+          <li>이 학점계산기 탭으로 돌아오면 과목을 확인하고 넣어요.</li>
         ) : (
           <li>포털 화면에 뜬 상자에서 &ldquo;복사하기&rdquo;를 누르고, 위의 &ldquo;붙여 넣기&rdquo;에 넣어요.</li>
         )}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isBookmarkHash } from "./bookmarklet";
 import { readPlace } from "./pages";
 
 // 지금 화면을 갖고 있는 훅. 화면을 옮길 때마다 브라우저 방문 기록에도 남겨서
@@ -13,7 +14,15 @@ export function usePage() {
   }, []);
 
   useEffect(() => {
-    const handlePop = (event) => show(readPlace(event.state));
+    const handlePop = (event) => {
+      // 북마크가 이 탭으로 돌아오면 주소에 #만 붙음 → #을 지우고 보던 화면에 그대로 있음
+      if (isBookmarkHash(window.location.hash)) {
+        const { pathname, search } = window.location;
+        window.history.replaceState({ page: current.current, from: null }, "", pathname + search);
+        return;
+      }
+      show(readPlace(event.state));
+    };
     window.addEventListener("popstate", handlePop);
     return () => window.removeEventListener("popstate", handlePop);
   }, [show]);

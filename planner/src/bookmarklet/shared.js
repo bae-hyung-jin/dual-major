@@ -64,29 +64,37 @@ const sendToApp = ({ summary, hash, message, copyText }) => {
 
   const appOrigin = new URL(appUrl).origin;
   const send = () => {
-    const app = window.open(appUrl + hash, "_blank");
+    // 이름을 붙여서 열면, 학점계산기가 열어 준 학교 탭에서는 새 탭 대신 그 학점계산기 탭으로 돌아감.
+    // 돌아갈 탭을 못 찾으면 새로 열고, 그다음부터는 그 탭을 다시 씀
+    const app = window.open(appUrl + hash, "seowon-credit");
     if (!app) {
       show(`${summary}\n아래 버튼을 누르면 학점계산기가 열려요.`, [["학점계산기로 보내기", send], ...copyButton]);
       return;
     }
 
-    show(`${summary}\n학점계산기를 열고 있어요.`);
-    const timer = setTimeout(() => {
+    show(`${summary}\n학점계산기로 보내고 있어요.`);
+    // 이미 열려 있던 탭은 "준비됐어요"를 다시 말하지 않으니, 받았다고 할 때까지 조금씩 쉬면서 보냄.
+    // 받는 주소를 정해 둬서 다른 사이트는 받을 수 없음
+    const post = () => app.postMessage(message, appOrigin);
+    const repeat = setInterval(post, 500);
+    const stop = () => {
+      clearInterval(repeat);
+      clearTimeout(timer);
       window.removeEventListener("message", onMessage);
+    };
+    const timer = setTimeout(() => {
+      stop();
       const next = copyText ? "복사해서 붙여 넣어 주세요." : "위 숫자를 학점계산기에 직접 넣어 주세요.";
       show(`${summary}\n학점계산기와 연결되지 않았어요. ${next}`, copyButton);
     }, 15000);
 
-    // 새 탭이 "준비됐어요"라고 하면 그때 보냄.
-    // 우리가 연 탭인지(source)와 학점계산기 주소인지(origin)를 둘 다 확인하고,
-    // 보낼 때도 받는 주소를 정해 둬서 다른 사이트는 받을 수 없음
+    // 우리가 보낸 탭인지(source)와 학점계산기 주소인지(origin)를 둘 다 확인함
     const onMessage = (event) => {
       if (event.source !== app || event.origin !== appOrigin) return;
-      if (event.data?.type === "seowon-credit:ready") app.postMessage(message, appOrigin);
+      if (event.data?.type === "seowon-credit:ready") post();
       if (event.data?.type === "seowon-credit:received") {
-        clearTimeout(timer);
-        window.removeEventListener("message", onMessage);
-        show(`${summary}\n학점계산기로 보냈어요. 새 탭에서 확인해 주세요.`);
+        stop();
+        show(`${summary}\n학점계산기로 보냈어요. 학점계산기 탭에서 확인해 주세요.`);
       }
     };
     window.addEventListener("message", onMessage);

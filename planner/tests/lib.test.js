@@ -13,7 +13,9 @@ import {
 import { APP_GUIDE } from "../src/data/guide.js";
 import { getCurriculumPage } from "../src/data/curriculumPages.js";
 import { findCurriculum, MULTIMEDIA_CURRICULUM, MULTIMEDIA_MAJOR } from "../src/data/presets.js";
-import { getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_ORIGIN } from "../src/lib/bookmarklet.js";
+import {
+  APP_TAB, getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_ORIGIN, SCHOOL_TAB, SEMS_ORIGIN,
+} from "../src/lib/bookmarklet.js";
 import { pickItems, readCurriculumPayload } from "../src/lib/curriculumImport.js";
 import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
 import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
@@ -389,15 +391,37 @@ test("성적 받기: 나를 연 학교 포털이 보낸 것만 받기", () => {
   win.emit(good);
   assert.equal(got.length, 1);
 
-  // 교과과정표는 학교 홈페이지에서 온 것만. 성적 자리에 섞이지 않음
+  // 교과과정표는 학교 홈페이지에서 온 것만
   const page = fakeWindow("#import-curriculum");
   listenForBookmark(page, (kind, payload) => got.push([kind, payload]));
-  page.emit({ ...good, source: page.opener });
   const table = { origin: SCHOOL_ORIGIN, source: page.opener, data: { type: "seowon-credit:curriculum", payload: 2 } };
   page.emit({ ...table, origin: PORTAL_ORIGIN });
   assert.equal(got.length, 1);
   page.emit(table);
   assert.deepEqual(got[1], ["curriculum", 2]);
+});
+
+test("성적 받기: 열려 있던 탭에서는 내가 연 학교 탭이 보낸 것만 받기", () => {
+  const win = fakeWindow("", false);
+  const got = [];
+  listenForBookmark(win, (kind, payload) => got.push([kind, payload]));
+  assert.equal(win.name, "seowon-credit");
+  const back = [];
+  const school = { opener: win, postMessage: (message, origin) => back.push([message.type, origin]) };
+  const popup = { ...school, opener: school }; // 학교 탭이 띄운 창
+  const good = { origin: SEMS_ORIGIN, source: school, data: { type: "seowon-credit:extra", payload: 1 } };
+  win.emit({ ...good, source: { opener: null } });
+  win.emit({ ...good, source: { opener: {} } });
+  win.emit({ ...good, source: null });
+  win.emit({ ...good, origin: PORTAL_ORIGIN });
+  assert.deepEqual(got, []);
+  win.emit(good);
+  win.emit({ ...good, source: popup });
+  assert.deepEqual(got, [["extra", 1], ["extra", 1]]);
+  assert.deepEqual(back, [["seowon-credit:received", SEMS_ORIGIN], ["seowon-credit:received", SEMS_ORIGIN]]);
+  // 북마크 코드에 적힌 탭 이름이 앱과 같아야 돌아올 수 있음
+  assert.match(readSource("shared"), new RegExp(`window\\.open\\(appUrl \\+ hash, "${APP_TAB}"\\)`));
+  assert.match(readSource("collect"), new RegExp(`window\\.open\\(PORTAL, "${SCHOOL_TAB}"\\)`));
 });
 
 test("성적 받기: 평소에는 가만히 있고, 연결이 끊겼으면 null", () => {

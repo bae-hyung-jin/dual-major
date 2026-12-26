@@ -7,6 +7,7 @@ import CurriculumImport from "./CurriculumImport";
 import CurriculumPaste from "./CurriculumPaste";
 import MethodTabs from "./MethodTabs";
 import PdfPanel from "./PdfPanel";
+import SchoolLink from "./SchoolLink";
 
 // 교과과정표에 과목 넣기. 위에는 내 학과(앱에 든 과목표, 학과 페이지), 아래에는 넣는 방법 네 가지.
 // received = 북마크가 보낸 것(연결이 끊겼으면 null, 없으면 undefined)
@@ -58,7 +59,7 @@ function CurriculumAdd({ settings, sections, received, onAddTable, onAddOne, onA
                       {ready.label} 넣기
                     </button>
                   )}
-                  {page && <a className="sub-btn" href={page} target="_blank" rel="noreferrer">학과 페이지 열기</a>}
+                  {page && <SchoolLink className="sub-btn" href={page}>학과 페이지 열기</SchoolLink>}
                 </div>
               </li>
             );
