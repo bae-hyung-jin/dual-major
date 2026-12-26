@@ -1,7 +1,7 @@
 import { GE_AREAS } from "../data/constants";
 import NumberField from "./NumberField";
 
-// 필요 학점 직접 고치기. 바꾸는 즉시 저장되고 졸업 요건 화면의 막대에 반영됨
+// 필요 학점 직접 고치기. 바꾸는 즉시 저장되고 메인의 막대에 반영됨
 function SettingsForm({ settings, setSettings }) {
   const { majorType, required, geRequired } = settings;
 

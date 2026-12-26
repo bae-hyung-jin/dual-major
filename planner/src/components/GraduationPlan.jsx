@@ -21,9 +21,9 @@ function GraduationPlan({ courses, settings }) {
   const perSemester = Number.isInteger(count) && count > 0 ? Math.ceil(plan.credits / count) : null;
 
   return (
-    <div className="panel">
-      <p className="answer">
-        {plan.credits > 0 ? `졸업까지 최소 ${plan.credits}학점을 더 들어야 해요.` : "졸업에 필요한 학점을 다 채웠어요."}
+    <div className="panel plan">
+      <p className="big">
+        {plan.credits > 0 ? <>졸업까지 최소 <strong>{plan.credits}학점</strong> 남았어요</> : "졸업에 필요한 학점을 다 채웠어요"}
       </p>
       {pending > 0 && <p className="hint">수강 중인 {pending}학점은 모두 이수한다고 보고 뺐어요.</p>}
       {plan.byArea > plan.byTotal && (

@@ -34,7 +34,7 @@ function AreaProgress({ courses, settings }) {
       )}
       {noAreaCount > 0 && (
         <p className="hint warn">
-          영역을 안 고른 과목이 {noAreaCount}개 있어요. 평점 계산 화면에서 골라 주세요.
+          영역을 안 고른 과목이 {noAreaCount}개 있어요. 성적 화면에서 골라 주세요.
         </p>
       )}
     </div>

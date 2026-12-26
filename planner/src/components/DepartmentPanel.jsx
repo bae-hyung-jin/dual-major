@@ -45,7 +45,9 @@ function DepartmentPanel({ settings, courseCount, onApplyGuide, onMove }) {
       <p className="hint">{getGuideLabel(guide.semester)} 학교 안내서 기준이에요.</p>
       <div className="button-row">
         <button type="button" className="main-btn" onClick={() => onMove(next.page)}>{next.label}</button>
-        <button type="button" className="sub-btn" onClick={() => onMove("requirements")}>졸업 요건 보기</button>
+        {next.page !== "home" && (
+          <button type="button" className="sub-btn" onClick={() => onMove("home")}>필요한 학점 보기</button>
+        )}
         <button type="button" className="sub-btn" onClick={() => setIsChanging(true)}>바꾸기</button>
       </div>
     </div>

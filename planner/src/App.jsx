@@ -1,16 +1,16 @@
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Nav from "./components/Nav";
 import ClearFooter from "./components/ClearFooter";
 import GuideNotice from "./components/GuideNotice";
 import HomePage from "./components/HomePage";
 import GradesPage from "./components/GradesPage";
-import RequirementsPage from "./components/RequirementsPage";
 import SettingsPage from "./components/SettingsPage";
 import SimulatorPage from "./components/SimulatorPage";
 import CurriculumPage from "./components/CurriculumPage";
 import { listenForBookmark } from "./lib/bookmarklet";
 import { mergeItems, tagMajor } from "./lib/curriculum";
 import { fillGeAreas } from "./lib/general";
+import { getPageLabel } from "./lib/pages";
 import { canSave, getEmptyData, load, onOtherTabSave, save } from "./lib/storage";
 import { usePage } from "./lib/usePage";
 import "./App.css";
@@ -68,84 +68,77 @@ function App() {
   };
 
   // 저장된 정보 지우기: 처음 상태로 바꾸면 저장소에도 그대로 저장됨
-  const [clearCount, setClearCount] = useState(0);
   const clearGrades = () => {
     const empty = getEmptyData();
     setCourses(empty.courses);
     setSim(empty.sim);
     setReceived({});
-    setClearCount((count) => count + 1);
   };
   const clearAll = () => {
     restore(getEmptyData());
     setReceived({});
-    setClearCount((count) => count + 1);
   };
 
   return (
     <div className="App">
       <Nav page={page} onMove={move} />
       <main className="page">
-        <h1>학점계산기</h1>
+        {/* 메인에는 앱 이름, 다른 화면에는 그 화면의 이름 */}
+        <h1 className={page === "home" ? "" : "page-title"}>{page === "home" ? "학점계산기" : getPageLabel(page)}</h1>
         {!storageOk && (
           <p className="notice">이 브라우저에서는 저장이 안 돼요. 창을 닫으면 입력한 내용이 사라져요.</p>
         )}
-        {/* 지우면 key가 바뀌어 화면을 새로 그림 → "되돌리기"처럼 화면이 따로 기억하던 것도 사라짐.
-            설정은 기억하는 과목이 없고, 새로 그리면 "지웠어요" 안내가 사라져서 그대로 둠 */}
-        <Fragment key={page === "settings" ? page : clearCount}>
-          {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={move} />}
-          {page === "settings" && <GuideNotice settings={settings} setSettings={setSettings} />}
-          {page === "home" && <HomePage courses={courses} settings={settings} onMove={move} />}
-          {page === "grades" && (
-            <GradesPage
-              courses={courses}
-              setCourses={setCourses}
-              majorType={settings.majorType}
-              hasGuide={settings.guide !== null}
-              generalList={settings.guide?.general}
-              received={received.grades}
-              receiveCount={receiveCount}
-              onImportDone={() => setReceived({})}
-              onMove={move}
-            />
-          )}
-          {page === "requirements" && <RequirementsPage courses={courses} settings={settings} onMove={move} />}
-          {page === "simulator" && (
-            <SimulatorPage courses={courses} settings={settings} sim={sim} setSim={setSim} />
-          )}
-          {page === "curriculum" && (
-            <CurriculumPage
-              courses={courses}
-              items={curriculum}
-              setItems={setCurriculum}
-              onApplyGuide={applyGuide}
-              onAddItems={addCurriculumItems}
-              settings={settings}
-              received={received.curriculum}
-              receiveCount={receiveCount}
-              onImportDone={() => setReceived({})}
-              onMove={move}
-            />
-          )}
-          {page === "settings" && (
-            <SettingsPage
-              backTo={from}
-              onBack={back}
-              settings={settings}
-              setSettings={setSettings}
-              backupData={{ courses, settings, sim, curriculum }}
-              onRestore={restore}
-              onClearGrades={clearGrades}
-              onClearAll={clearAll}
-              onApplyGuide={applyGuide}
-              onAddItems={addCurriculumItems}
-              onMove={move}
-            />
-          )}
-        </Fragment>
-        {page !== "settings" && (
-          <ClearFooter courseCount={courses.length} onClearGrades={clearGrades} onClearAll={clearAll} />
+        {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={move} />}
+        {page === "settings" && <GuideNotice settings={settings} setSettings={setSettings} />}
+        {page === "home" && (
+          <HomePage courses={courses} settings={settings} hasCurriculum={curriculum.length > 0} onMove={move} />
         )}
+        {page === "grades" && (
+          <GradesPage
+            courses={courses}
+            setCourses={setCourses}
+            majorType={settings.majorType}
+            hasGuide={settings.guide !== null}
+            generalList={settings.guide?.general}
+            received={received.grades}
+            receiveCount={receiveCount}
+            onImportDone={() => setReceived({})}
+            onMove={move}
+          />
+        )}
+        {page === "simulator" && (
+          <SimulatorPage courses={courses} settings={settings} sim={sim} setSim={setSim} onMove={move} />
+        )}
+        {page === "curriculum" && (
+          <CurriculumPage
+            courses={courses}
+            items={curriculum}
+            setItems={setCurriculum}
+            onApplyGuide={applyGuide}
+            onAddItems={addCurriculumItems}
+            settings={settings}
+            received={received.curriculum}
+            receiveCount={receiveCount}
+            onImportDone={() => setReceived({})}
+            onMove={move}
+          />
+        )}
+        {page === "settings" && (
+          <SettingsPage
+            backTo={from}
+            onBack={back}
+            settings={settings}
+            setSettings={setSettings}
+            backupData={{ courses, settings, sim, curriculum }}
+            onRestore={restore}
+            onClearGrades={clearGrades}
+            onClearAll={clearAll}
+            onApplyGuide={applyGuide}
+            onAddItems={addCurriculumItems}
+            onMove={move}
+          />
+        )}
+        {page !== "settings" && <ClearFooter onMove={move} />}
       </main>
     </div>
   );

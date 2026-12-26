@@ -423,10 +423,12 @@ test("북마크가 보낸 성적: 못 읽은 학기와 학교 취득학점 차�
 test("방문 기록: 모르는 화면이면 메인, 온 곳도 아는 화면만", () => {
   assert.deepEqual(readPlace(null), { page: "home", from: null });
   assert.deepEqual(readPlace({ page: "없는화면", from: "home" }), { page: "home", from: null });
-  assert.deepEqual(readPlace({ page: "settings", from: "requirements" }), { page: "settings", from: "requirements" });
+  assert.deepEqual(readPlace({ page: "settings", from: "grades" }), { page: "settings", from: "grades" });
   assert.deepEqual(readPlace({ page: "settings", from: "x" }), { page: "settings", from: null });
   assert.equal(getPageLabel(null), "메인");
-  assert.equal(getPageLabel("requirements"), "졸업 요건");
+  assert.equal(getPageLabel("grades"), "성적");
+  // 메인에 합쳐진 예전 "졸업 요건" 화면에 있던 사람은 메인으로
+  assert.deepEqual(readPlace({ page: "requirements", from: "home" }), { page: "home", from: null });
 });
 
 test("다음 단계: 학과 → 성적 → 남은 학점, 순서를 바꿔 시작해도 이어짐", () => {

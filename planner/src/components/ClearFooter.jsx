@@ -1,19 +1,15 @@
-import { useState } from "react";
-import ClearPanel from "./ClearPanel";
-
-// 화면 맨 아래의 "캐시 지우기". 학교 PC처럼 같이 쓰는 컴퓨터에서 바로 지울 수 있게 어느 화면에나 있음
-function ClearFooter(props) {
-  const [open, setOpen] = useState(false);
+// 화면 맨 아래의 "캐시 지우기". 누르면 저장과 지우기가 모여 있는 설정의 "저장된 내 정보"로 바로 감
+function ClearFooter({ onMove }) {
+  const handleClick = () => {
+    onMove("settings");
+    // 설정 화면이 그려진 다음에 그 자리로 내려감
+    setTimeout(() => document.getElementById("my-data")?.scrollIntoView?.(), 0);
+  };
 
   return (
     <footer className="clear-footer">
-      <div className="button-row">
-        <span className="hint">입력한 내용은 이 브라우저에만 저장돼요.</span>
-        <button type="button" className="sub-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "닫기" : "캐시 지우기"}
-        </button>
-      </div>
-      {open && <ClearPanel {...props} />}
+      <span className="hint">입력한 내용은 이 브라우저에만 저장돼요.</span>
+      <button type="button" className="sub-btn" onClick={handleClick}>캐시 지우기</button>
     </footer>
   );
 }

@@ -21,7 +21,7 @@ function GeProgress({ courses, geRequired }) {
       ))}
       {unknownCount > 0 && (
         <p className="hint warn">
-          대영역을 안 고른 교양 과목이 {unknownCount}개 있어요. 평점 계산 화면에서 골라 주세요.
+          대영역을 안 고른 교양 과목이 {unknownCount}개 있어요. 성적 화면에서 골라 주세요.
         </p>
       )}
     </div>

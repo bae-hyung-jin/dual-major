@@ -27,30 +27,29 @@ npm run dev
 ## 기능
 
 **메인**
-- 총 학점, 평균 평점, 주전공과 복수전공 평점
-- 영역별 남은 학점과 수강 중인 학점
-- 졸업 계획: 졸업까지 최소 학점, 학기당 학점, 다른 전공 유형으로 졸업할 때와 비교
+- 처음이면 할 일 두 가지(내 학과 고르기, 내 성적 넣기)
+- 졸업까지 최소 학점, 학기당 학점, 다른 전공 유형으로 졸업할 때와 비교
+- 영역별 남은 학점과 수강 중인 학점, 교양 대영역, 남은 교양필수
+- 전체, 주전공, 복수전공 평균 평점
 
-**평점 계산**
-- 학기별 과목 추가, 수정, 삭제(되돌리기 가능)
-- 북마크 한 번으로 포털의 전체 학기 성적 가져오기 (아래 설명)
+**성적**
+- "성적 넣기" 상자 하나에서 방법 고르기: 북마크 한 번으로 포털의 전체 학기 성적 가져오기(아래 설명), 붙여 넣기, 직접 입력
+- 학기별 과목 수정, 삭제(되돌리기 가능)
 - 재수강한 과목의 예전 성적을 찾아 R로 바꾸기
 
-**졸업 요건**
-- 영역별 학점과 교양 대영역
-- 입학 연도와 학과만 고르면 졸업 요건 채우기. 안내서 내용이 앱에 들어 있어서 PDF가 필요 없어요 (아래 설명)
-- 학과 고르기 → 성적 넣기 → 남은 학점 보기로 이어지는 다음 버튼
-- 설정 화면의 돌아가기 버튼과 브라우저 뒤로 가기로 앞 화면에 돌아가기
-- 설정 화면에서 단수전공과 복수전공 선택, 학과 고르기, 필요 학점 직접 고치기, 데이터 파일
-- 데이터를 파일로 저장하고 되살리기
-- 캐시 지우기: 브라우저에 저장된 성적이나 모든 정보를 지움. 어느 화면에서나 맨 아래에 있음
+**설정**
+- 단수전공과 복수전공 선택, 입학 연도와 학과 고르기. 안내서 내용이 앱에 들어 있어서 PDF가 필요 없어요 (아래 설명)
+- 필요 학점 직접 고치기, 더 새로운 안내서 PDF 넣기
+- 저장된 내 정보: 파일로 저장하고 되살리기, 캐시 지우기(성적만 또는 모두). 다른 화면의 맨 아래 "캐시 지우기"를 눌러도 여기로 옴
+- 학과 고르기 → 성적 넣기 → 남은 학점 보기로 이어지는 다음 버튼, 돌아가기 버튼과 브라우저 뒤로 가기
 
 **시뮬레이터**
 - 예상 성적을 넣은 이번 학기 평균과 전체 평균, 재수강했을 때의 평점
 - 목표 평점에 필요한 평균, 상대평가 A 최대 인원
 
 **교과과정표**
-- 설정에서 고른 주전공과 복수전공마다 따로 보여 주고, 학과 홈페이지의 교과과정표로 바로 가는 링크를 붙임. 학과를 바꾸면 앞 학과의 과목은 숨김
+- "과목 넣기" 상자 하나에서 방법 고르기: 학과 홈페이지에서 북마크로, 표 붙여 넣기, PDF, 직접 입력. 내 학과의 교과과정표 페이지로 가는 버튼도 여기 있음
+- 설정에서 고른 주전공과 복수전공마다 따로 보여 줌. 학과를 바꾸면 앞 학과의 과목은 숨김
 - 학년·학기별 과목과 이수 여부, 남은 필수 과목
 - 영역별로 남은 전공필수와 전공선택 학점, 남은 필수 과목이 열리는 학기
 - 학과 홈페이지의 교과과정표 화면에서 북마크를 눌러 한 번에 가져오기. 직접 연 화면의 표만 읽고, 다른 전공이나 다른 연도의 표는 빼 둠
@@ -169,11 +168,12 @@ src/
     general.js          교양필수 목록: 남은 과목, 달라진 점, 대영역 채우기
     pdf/                PDF에서 표 찾기 (open → readPages → analyze)
   components/
-    HomePage            메인 (GpaSummary, AreaProgress, GraduationPlan)
-    GradesPage          평점 계산 (ImportPanel, CourseForm, SemesterTable)
-    RequirementsPage    졸업 요건 (GeProgress, GeneralLeft, PdfPanel, SettingsForm, BackupPanel)
+    HomePage            메인 (GraduationPlan, AreaProgress, GeProgress, GeneralLeft)
+    GradesPage          성적 (AddBox, ImportPanel, CourseForm, GpaSummary, SemesterTable)
+    CurriculumPage      교과과정표 (AddBox, CurriculumAdd, CurriculumSummary, MajorCurriculum)
     SimulatorPage       시뮬레이터 (TargetGpa, CutCalculator)
-    CurriculumPage      교과과정표 (PdfPanel, CurriculumImport, CurriculumSummary, CurriculumPaste, CurriculumForm)
+    SettingsPage        설정 (DepartmentPanel, SettingsForm, PdfPanel, BackupPanel, ClearPanel)
+    AddBox, MethodTabs  "넣기" 상자와 넣는 방법 고르기. 성적과 교과과정표가 같이 씀
     DepartmentPanel     내 학과 고르기 (앱에 든 안내서) → RequirementPicker
     PdfPanel            PDF 고르기 → RequirementPicker(졸업 요건) 또는 PdfCoursePreview(과목)
     GuideNotice         새 학기 안내서 확인 알림

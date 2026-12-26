@@ -23,7 +23,7 @@ function GradePicker({ name, value, grades, onChange }) {
 }
 
 // 여기서 넣은 예상 성적은 sim에만 저장되고, 진짜 성적(courses)은 바뀌지 않음
-function SimulatorPage({ courses, settings, sim, setSim }) {
+function SimulatorPage({ courses, settings, sim, setSim, onMove }) {
   const [adding, setAdding] = useState(false);
 
   const pending = courses.filter((c) => c.grade === "");
@@ -40,7 +40,12 @@ function SimulatorPage({ courses, settings, sim, setSim }) {
 
   return (
     <>
-      <h2 className="section-title">예상 결과</h2>
+      {courses.length === 0 && (
+        <div className="notice undo plain">
+          <span>성적을 먼저 넣으면 지금 평점에 이어서 계산해요.</span>
+          <button type="button" className="main-btn" onClick={() => onMove("grades")}>성적 넣기</button>
+        </div>
+      )}
       <dl className="gpa result">
         <div>
           <dt>이번 학기 평균</dt>
@@ -58,8 +63,7 @@ function SimulatorPage({ courses, settings, sim, setSim }) {
 
       <h2 className="section-title">이번 학기 과목</h2>
       <p className="hint">
-        평점 계산 화면에서 성적을 &ldquo;성적 미정&rdquo;으로 넣은 과목이 여기 나와요. 여기서 고른 성적은 연습용이라 진짜
-        성적은 안 바뀌어요.
+        성적 화면에서 &ldquo;성적 미정&rdquo;으로 넣은 과목이 나와요. 여기서 고른 성적은 연습용이라 진짜 성적은 안 바뀌어요.
       </p>
       <ul className="sim-list">
         {pending.map((c) => (

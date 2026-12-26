@@ -18,12 +18,12 @@ function BookmarkGuide({ appUrl }) {
         {appUrl ? (
           <li>학점계산기가 새 탭으로 열리면 과목을 확인하고 넣어요.</li>
         ) : (
-          <li>포털 화면에 뜬 상자에서 &ldquo;복사하기&rdquo;를 누르고, 아래 칸에 붙여 넣어요.</li>
+          <li>포털 화면에 뜬 상자에서 &ldquo;복사하기&rdquo;를 누르고, 위의 &ldquo;붙여 넣기&rdquo;에 넣어요.</li>
         )}
       </ol>
       <p className="hint">
         비밀번호와 학번은 묻지 않아요. 로그인된 내 화면에서 과목, 학점, 성적만 읽어서 이 브라우저에만 저장해요. 폰에서는 안
-        되니, PC에서 가져온 뒤 설정 화면의 &ldquo;파일로 저장&rdquo;으로 옮겨 주세요.
+        되니, PC에서 가져온 뒤 설정의 &ldquo;파일로 저장&rdquo;으로 옮겨 주세요.
       </p>
     </div>
   );

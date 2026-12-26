@@ -19,14 +19,11 @@ function CurriculumForm({ onAdd }) {
   };
 
   return (
-    <details className="import">
-      <summary>과목 하나씩 넣기</summary>
-      <form className="course-form" onSubmit={handleSubmit}>
-        <CurriculumFields value={form} onChange={(part) => setForm({ ...form, ...part })} />
-        <button type="submit" className="main-btn">넣기</button>
-        {error && <p className="error" role="alert">{error}</p>}
-      </form>
-    </details>
+    <form className="course-form" onSubmit={handleSubmit}>
+      <CurriculumFields value={form} onChange={(part) => setForm({ ...form, ...part })} />
+      <button type="submit" className="main-btn">넣기</button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
   );
 }
 
