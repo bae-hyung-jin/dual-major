@@ -1,6 +1,7 @@
 import { GRADUATION_GPA } from "../data/constants";
 import { getGpa } from "../lib/calc";
 import AreaProgress from "./AreaProgress";
+import ExtraPanel from "./ExtraPanel";
 import GeneralLeft from "./GeneralLeft";
 import GeProgress from "./GeProgress";
 import GraduationPlan from "./GraduationPlan";
@@ -8,7 +9,7 @@ import GraduationPlan from "./GraduationPlan";
 const formatGpa = (courses) => getGpa(courses).average?.toFixed(2) ?? "-";
 
 // 메인: 할 일 두 가지(내 학과, 내 성적)가 남았으면 그것부터, 하나라도 넣었으면 졸업까지 남은 학점을 한 화면에 모아 보여 줌
-function HomePage({ courses, settings, hasCurriculum, view, setView, onMove }) {
+function HomePage({ courses, settings, hasCurriculum, extra, setExtra, view, setView, onMove }) {
   const { guide, geRequired } = settings;
   const isDouble = settings.majorType === "double";
   const hasCourses = courses.length > 0;
@@ -74,6 +75,8 @@ function HomePage({ courses, settings, hasCurriculum, view, setView, onMove }) {
               )}
             </>
           )}
+          <h2 className="section-title" id="extra">비교과와 CUKI 마일리지</h2>
+          <ExtraPanel extra={extra} setExtra={setExtra} />
           {hasCourses && (
             <>
               <h2 className="section-title" id="gpa">평균 평점</h2>

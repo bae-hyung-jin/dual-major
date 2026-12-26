@@ -34,6 +34,7 @@ npm run dev
 - 졸업까지 최소 학점, 학기당 학점, 다른 전공 유형으로 졸업할 때와 비교
 - 영역별 남은 학점과 수강 중인 학점, 교양 대영역, 남은 교양필수
 - 영역에 마우스를 올리거나 누르면 그 영역에서 들은 과목이 보임
+- 비교과 영역(민주시민, 창의인재, 실용인)과 CUKI 마일리지: 한 만큼을 넣으면 남은 만큼을 보여 줌. 학점 계산에는 안 들어감
 - 전체, 주전공, 복수전공 평균 평점
 
 **성적**
@@ -139,6 +140,7 @@ npm test
 
 ## 알아 둘 점
 
+- 비교과와 CUKI 마일리지의 처음 기준(영역마다 1개, 150점)은 gradcheck-su에서 옮긴 값이에요. 학교 자료로는 아직 확인하지 못했으니, 다르면 메인에서 고치세요.
 - 필요 학점의 처음 값은 졸업 전체 130, 주전공 36, 복수전공 36(단수전공이면 60), 교양 40이에요. 학과마다 다르니 학교에서 확인하고 고치세요. 입학 연도와 학과를 고르면 학과별 값으로 채워져요.
 - 성적 가져오기는 정리해 둔 포털 응답 모양과 가짜 포털로 시험했고, 실제 포털에서는 아직 눌러 보지 않았어요.
 - 앱에 들어 있는 과목은 멀티미디어전공(2022년 입학) 3·4학년 예시뿐이에요. 다른 학과는 과목이 없다고 알려 주고 학과 홈페이지로 이어 줘요. 확인한 표가 생기면 `src/data/presets.js`에 더해요.
@@ -169,6 +171,7 @@ src/
     curriculumImport.js 북마크가 보낸 교과과정표에서 내 학과와 연도의 표 고르기
     storage.js          브라우저 저장소와 백업 파일
     pages.js            화면과 하위 메뉴 목록
+    extra.js            비교과와 CUKI 마일리지
     jump.js             화면 안의 자리로 바로 가기
     view.js             접어 둔 목록, 들은 과목 숨기기
     nowSemester.js      오늘 날짜로 학기 짐작
@@ -177,7 +180,7 @@ src/
     general.js          교양필수 목록: 남은 과목, 달라진 점, 대영역 채우기
     pdf/                PDF에서 표 찾기 (open → readPages → analyze)
   components/
-    HomePage            메인 (GraduationPlan, AreaProgress, GeProgress, GeneralLeft)
+    HomePage            메인 (GraduationPlan, AreaProgress, GeProgress, GeneralLeft, ExtraPanel)
     GradesPage          성적 (AddBox, ImportPanel, CourseForm, GpaSummary, SemesterTable)
     CurriculumPage      교과과정표 (AddBox, CurriculumAdd, CurriculumSummary, MajorCurriculum)
     SimulatorPage       시뮬레이터 (TargetGpa, CutCalculator)

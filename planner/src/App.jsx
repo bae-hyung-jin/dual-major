@@ -35,6 +35,7 @@ function App() {
   const [settings, setSettings] = useSavedState("settings");
   const [sim, setSim] = useSavedState("sim");
   const [curriculum, setCurriculum] = useSavedState("curriculum");
+  const [extra, setExtra] = useSavedState("extra"); // 비교과와 CUKI 마일리지
   const [view, setView] = useSavedState("view"); // 접어 둔 목록 같은 보기 설정
   const { page, from, move, back } = usePage();
   const [storageOk] = useState(canSave);
@@ -60,12 +61,13 @@ function App() {
 
   const addCurriculumItems = (incoming) => setCurriculum((items) => mergeItems(items, tagMajor(incoming, settings)));
 
-  // 백업 파일에서 되살리기: 다섯 가지를 한꺼번에 바꿈
+  // 백업 파일에서 되살리기: 여섯 가지를 한꺼번에 바꿈
   const restore = (data) => {
     setCourses(data.courses);
     setSettings(data.settings);
     setSim(data.sim);
     setCurriculum(data.curriculum);
+    setExtra(data.extra);
     setView(data.view);
   };
 
@@ -98,6 +100,8 @@ function App() {
             courses={courses}
             settings={settings}
             hasCurriculum={curriculum.length > 0}
+            extra={extra}
+            setExtra={setExtra}
             view={view}
             setView={setView}
             onMove={move}
@@ -143,7 +147,7 @@ function App() {
             onBack={back}
             settings={settings}
             setSettings={setSettings}
-            backupData={{ courses, settings, sim, curriculum, view }}
+            backupData={{ courses, settings, sim, curriculum, extra, view }}
             onRestore={restore}
             onClearGrades={clearGrades}
             onClearAll={clearAll}
