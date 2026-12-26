@@ -37,7 +37,7 @@ export function makeItem(raw, isDoubleMajor) {
   return { id: raw.id || makeId(), grade, term, kind, code: String(raw.code ?? "").trim(), name, credit, major };
 }
 
-// 엑셀·구글 시트에서 복사한 표 읽기. 칸은 탭, 줄은 줄바꿈으로 나뉘어 들어옴
+// 학과 홈페이지나 엑셀·구글 시트에서 복사한 표 읽기. 칸은 탭, 줄은 줄바꿈으로 나뉘어 들어옴
 const HEADERS = {
   grade: /^학년$/, term: /^학기$/, kind: /^(이수)?구분$/, code: /번호|코드/, name: /과목명$/, credit: /^학점$/,
 };
@@ -52,12 +52,16 @@ export function parseCurriculumText(text, isDoubleMajor) {
   let columns = DEFAULT_ORDER;
   const items = [];
   const skipped = [];
+  let tables = 0; // 제목 줄의 수. 둘 이상이면 다른 전공의 표가 섞였을 수 있음
   for (const cells of rows) {
-    // "과목명"이 든 줄은 제목 줄. 칸 순서가 달라도 제목을 보고 찾음
-    if (cells.some((cell) => HEADERS.name.test(cell))) {
+    // "과목명"이 든 줄은 제목 줄. 칸 순서가 달라도 제목을 보고 찾음.
+    // 학과 홈페이지는 "이수 구분"처럼 띄어 쓰므로 띄어쓰기를 없애고 비교함
+    const titles = cells.map((cell) => cell.replace(/\s/g, ""));
+    if (titles.some((title) => HEADERS.name.test(title))) {
       columns = Object.fromEntries(
-        Object.entries(HEADERS).map(([key, pattern]) => [key, cells.findIndex((cell) => pattern.test(cell))]),
+        Object.entries(HEADERS).map(([key, pattern]) => [key, titles.findIndex((title) => pattern.test(title))]),
       );
+      if (columns.grade >= 0) tables += 1; // 표 설명 글에도 "과목명"이 있어서 학년 칸까지 있을 때만 셈
       continue;
     }
     const raw = Object.fromEntries(Object.entries(columns).map(([key, index]) => [key, cells[index]]));
@@ -66,7 +70,7 @@ export function parseCurriculumText(text, isDoubleMajor) {
     if (item) items.push(item);
     else skipped.push(raw.name);
   }
-  return { items, skipped };
+  return { items, skipped, tables };
 }
 
 // ---------- 설정에서 고른 학과와 맞추기 ----------

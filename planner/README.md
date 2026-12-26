@@ -53,7 +53,9 @@ npm run dev
 - 설정에서 고른 주전공과 복수전공마다 따로 보여 주고, 학과 홈페이지의 교과과정표로 바로 가는 링크를 붙임. 학과를 바꾸면 앞 학과의 과목은 숨김
 - 학년·학기별 과목과 이수 여부, 남은 필수 과목
 - 영역별로 남은 전공필수와 전공선택 학점, 남은 필수 과목이 열리는 학기
-- PDF, 엑셀, 구글 시트의 표로 넣기 (PDF는 아래 설명)
+- 학과 홈페이지의 교과과정표 화면에서 북마크를 눌러 한 번에 가져오기. 직접 연 화면의 표만 읽고, 다른 전공이나 다른 연도의 표는 빼 둠
+- 학과 홈페이지, 엑셀, 구글 시트에서 복사한 표나 PDF로 넣기 (PDF는 아래 설명)
+- 미디어콘텐츠학부의 2026년 입학자용 과목표(학부 공통, 멀티미디어전공, 영상미디어전공)가 앱에 들어 있음
 
 `sample` 폴더의 파일은 지어낸 예시예요. 성적 붙여 넣기와 표 붙여 넣기를 시험할 때 내용을 복사해서 쓰세요.
 
@@ -61,7 +63,7 @@ npm run dev
 
 처음 한 번은 "성적 가져오기" 버튼을 북마크바에 끌어다 놓아요. 그다음부터는 포털에 로그인해서 성적조회 화면을 열고, 북마크를 누르고, 학점계산기에서 "넣기"를 누르면 끝이에요.
 
-북마크 안에는 작은 코드(`src/bookmarklet/collect.js`)가 들어 있고, 이런 순서로 움직여요.
+북마크 안에는 작은 코드(`src/bookmarklet/collect.js`, 교과과정표 북마크와 같이 쓰는 부분은 `shared.js`)가 들어 있고, 이런 순서로 움직여요.
 
 1. 포털 화면에서 실행돼서, 로그인된 상태로 학기 목록과 학기별 성적을 차례로 읽어요.
 2. 학년도, 학기, 과목 코드, 과목명, 학점, 성적, 이수구분만 골라요. 학번과 점수는 버려요.
@@ -69,6 +71,7 @@ npm run dev
 4. 학점계산기는 학교 포털 주소에서 온 것인지 확인하고 미리보기에 보여 줘요.
 
 - 비밀번호는 묻지도 저장하지도 않아요.
+- 교과과정표 북마크도 3~4번은 똑같아요. 사람이 연 화면의 표만 읽고, 학교의 다른 페이지는 부르지 않아요.
 - 북마크에는 만들 때의 앱 주소가 들어 있어요. 앱 주소가 바뀌거나 코드를 고치면 북마크를 다시 만들어야 해요.
 - 다른 학생이 쓰려면 앱이 인터넷 주소에 올라가 있어야 해요. HTML 파일로 열었을 때는 자동으로 못 보내서 "복사하기"로 옮겨요.
 - 폰에서는 북마크를 쓰기 어려워서 PC용이에요.
@@ -148,14 +151,17 @@ src/
     guide.json          안내서에서 읽은 학과별 학점과 교양필수 (guide.js가 풀어 줌)
     presets.js          교과과정표 예시
   bookmarklet/
-    collect.js          북마크에 들어가는 코드 (포털 화면에서 실행됨)
+    collect.js          "성적 가져오기" 북마크의 코드 (포털 화면에서 실행됨)
+    curriculum.js       "교과과정표 가져오기" 북마크의 코드 (학과 홈페이지에서 실행됨)
+    shared.js           두 북마크가 같이 쓰는 안내 상자와 보내기
   lib/                  화면과 상관없는 계산 (테스트가 있음)
     calc.js             학점, 평점, 졸업까지 남은 학점
     course.js           과목 모양 맞추기, 같은 과목 찾기, 재수강
     simulate.js         시뮬레이터 계산
     curriculum.js       교과과정표 읽기와 이수 여부
     portalImport.js     포털 성적을 과목으로 바꾸기
-    bookmarklet.js      북마크 주소 만들기, 북마크가 보낸 성적 받기
+    bookmarklet.js      북마크 주소 만들기, 북마크가 보낸 것 받기
+    curriculumImport.js 북마크가 보낸 교과과정표에서 내 학과와 연도의 표 고르기
     storage.js          브라우저 저장소와 백업 파일
     nowSemester.js      오늘 날짜로 학기 짐작
     guideData.js        guide.json 줄이고 풀기
@@ -167,7 +173,7 @@ src/
     GradesPage          평점 계산 (ImportPanel, CourseForm, SemesterTable)
     RequirementsPage    졸업 요건 (GeProgress, GeneralLeft, PdfPanel, SettingsForm, BackupPanel)
     SimulatorPage       시뮬레이터 (TargetGpa, CutCalculator)
-    CurriculumPage      교과과정표 (PdfPanel, CurriculumSummary, CurriculumPaste, CurriculumForm)
+    CurriculumPage      교과과정표 (PdfPanel, CurriculumImport, CurriculumSummary, CurriculumPaste, CurriculumForm)
     DepartmentPanel     내 학과 고르기 (앱에 든 안내서) → RequirementPicker
     PdfPanel            PDF 고르기 → RequirementPicker(졸업 요건) 또는 PdfCoursePreview(과목)
     GuideNotice         새 학기 안내서 확인 알림

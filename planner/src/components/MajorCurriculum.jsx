@@ -31,8 +31,12 @@ function MajorCurriculum({ area, name, year, items, onAdd, onDelete }) {
             </>
           )}
           <p>
-            {pageLink ? <>{pageLink}를 열어서, </> : "학과 홈페이지나 학과 사무실의 교과과정표를 구해서, "}
-            PDF면 &ldquo;PDF로 넣기&rdquo;에, 표면 복사해서 &ldquo;표 붙여 넣기&rdquo;에 넣어 주세요.
+            {pageLink ? (
+              <>{pageLink}를 열고 위의 &ldquo;한 번에 가져오기&rdquo; 북마크를 누르면 돼요. 북마크를 못 쓰면 표를 복사해서 아래 &ldquo;표 붙여 넣기&rdquo;에, PDF면 </>
+            ) : (
+              "학과 홈페이지나 학과 사무실의 교과과정표를 구해서, 표는 “표 붙여 넣기”에, PDF면 "
+            )}
+            &ldquo;PDF로 넣기&rdquo;에 넣어 주세요.
           </p>
         </div>
       ) : (

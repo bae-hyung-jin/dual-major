@@ -8,7 +8,7 @@ import RequirementsPage from "./components/RequirementsPage";
 import SettingsPage from "./components/SettingsPage";
 import SimulatorPage from "./components/SimulatorPage";
 import CurriculumPage from "./components/CurriculumPage";
-import { listenForGrades } from "./lib/bookmarklet";
+import { listenForBookmark } from "./lib/bookmarklet";
 import { mergeItems, tagMajor } from "./lib/curriculum";
 import { fillGeAreas } from "./lib/general";
 import { canSave, getEmptyData, load, onOtherTabSave, save } from "./lib/storage";
@@ -37,16 +37,16 @@ function App() {
   const [curriculum, setCurriculum] = useSavedState("curriculum");
   const { page, from, move, back } = usePage();
   const [storageOk] = useState(canSave);
-  // 포털 북마크가 보낸 성적. 연결에 실패하면 null, 받은 게 없으면 undefined
-  const [received, setReceived] = useState(undefined);
+  // 북마크가 보낸 것: { grades: 성적, curriculum: 교과과정표 }. 연결에 실패하면 null, 받은 게 없으면 undefined
+  const [received, setReceived] = useState({});
   const [receiveCount, setReceiveCount] = useState(0);
 
   useEffect(
     () =>
-      listenForGrades(window, (payload) => {
-        setReceived(payload);
+      listenForBookmark(window, (kind, payload) => {
+        setReceived({ [kind]: payload });
         setReceiveCount((count) => count + 1);
-        move("grades");
+        move(kind); // 화면 이름(grades, curriculum)과 같음
       }),
     [move],
   );
@@ -73,12 +73,12 @@ function App() {
     const empty = getEmptyData();
     setCourses(empty.courses);
     setSim(empty.sim);
-    setReceived(undefined);
+    setReceived({});
     setClearCount((count) => count + 1);
   };
   const clearAll = () => {
     restore(getEmptyData());
-    setReceived(undefined);
+    setReceived({});
     setClearCount((count) => count + 1);
   };
 
@@ -103,9 +103,9 @@ function App() {
               majorType={settings.majorType}
               hasGuide={settings.guide !== null}
               generalList={settings.guide?.general}
-              received={received}
+              received={received.grades}
               receiveCount={receiveCount}
-              onImportDone={() => setReceived(undefined)}
+              onImportDone={() => setReceived({})}
               onMove={move}
             />
           )}
@@ -121,6 +121,9 @@ function App() {
               onApplyGuide={applyGuide}
               onAddItems={addCurriculumItems}
               settings={settings}
+              received={received.curriculum}
+              receiveCount={receiveCount}
+              onImportDone={() => setReceived({})}
               onMove={move}
             />
           )}
