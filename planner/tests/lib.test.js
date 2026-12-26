@@ -24,7 +24,7 @@ import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
 import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
 import { getExtraRows, normalizeExtra, readExtraPayload } from "../src/lib/extra.js";
 import { addReadyItems, findEmptied } from "../src/lib/ready.js";
-import { isFolded, normalizeView, toggleFold } from "../src/lib/view.js";
+import { isFolded, normalizeView, toggleFold, SHOWS } from "../src/lib/view.js";
 import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
 import { POST as adminPost } from "../api/admin.js";
 import { GET as curriculumGet } from "../api/curriculum.js";
@@ -320,7 +320,7 @@ test("교과과정표 고치기와 대치과목", () => {
 });
 
 test("백업 파일: 저장했다가 되살리면 그대로, 다른 파일은 거절", () => {
-  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(TABLE_2022[0])], extra: { ...normalizeExtra(null), 실용인: { required: 2, done: 1 } }, view: { hideDone: true, folded: ["grades:2025-10"], emptied: [] } };
+  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(TABLE_2022[0])], extra: { ...normalizeExtra(null), 실용인: { required: 2, done: 1 } }, view: { show: "must", folded: ["grades:2025-10"], emptied: [] } };
   data.settings.majorType = "single";
   assert.deepEqual(parseBackup(makeBackup(data)), data);
   assert.equal(parseBackup('{"courses":[]}'), null);
@@ -559,12 +559,16 @@ test("학과 홈페이지 주소: 2026년 학과는 모두 있고, 이름이 비
 
 test("보기 설정: 접었다 펼치기, 이상한 값은 모두 펼침", () => {
   const start = normalizeView(null);
-  assert.deepEqual(start, { hideDone: false, folded: [], emptied: [] });
+  assert.deepEqual(start, { show: "left", folded: [], emptied: [] });
   const folded = toggleFold(start, "grades:2025-10");
   assert.ok(isFolded(folded, "grades:2025-10"));
   assert.ok(!isFolded(folded, "grades:2025-20"));
   assert.deepEqual(toggleFold(folded, "grades:2025-10"), start);
-  assert.deepEqual(normalizeView({ hideDone: "네", folded: ["가", 3, null] }), { hideDone: false, folded: ["가"], emptied: [] });
+  assert.deepEqual(normalizeView({ show: "toString", folded: ["가", 3, null] }), { show: "left", folded: ["가"], emptied: [] });
+  assert.equal(normalizeView({ show: "all" }).show, "all");
+  // 남은 과목은 메인의 남은 학점처럼 수강 중인 과목을 빼고, 다시 들어야 하는 과목은 넣음
+  const items = [["전필", "이수"], ["전필", "수강 중"], ["전필", "다시 듣기"], ["전선", ""]].map(([kind, status]) => ({ kind, status }));
+  assert.deepEqual(Object.values(SHOWS).map(({ test: isShown }) => items.filter(isShown).length), [2, 1, 4]);
   assert.deepEqual(normalizeView({ folded: "가" }).folded, []);
 });
 

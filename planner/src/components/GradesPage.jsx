@@ -5,6 +5,7 @@ import { fillGeAreas } from "../lib/general";
 import { getNowSemester } from "../lib/nowSemester";
 import { getNextStep } from "../lib/pages";
 import AddBox from "./AddBox";
+import AreaFix from "./AreaFix";
 import CourseForm from "./CourseForm";
 import GpaSummary from "./GpaSummary";
 import ImportPanel from "./ImportPanel";
@@ -104,6 +105,8 @@ function GradesPage({
           <button type="button" className="sub-btn" onClick={markRetaken}>예전 성적을 R로 바꾸기</button>
         </div>
       )}
+
+      <AreaFix courses={courses} settings={settings} onUpdate={updateCourse} />
 
       {courses.length > 0 && (
         <>

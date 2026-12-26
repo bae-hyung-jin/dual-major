@@ -325,6 +325,9 @@ h1.page-title {
 .course-table .actions {
   white-space: nowrap;
 }
+.area-name {
+  display: none; /* 폰에서만 고르는 칸 대신 보임 */
+}
 .course-table .actions button + button {
   margin-left: 6px;
 }
@@ -347,8 +350,21 @@ h1.page-title {
   margin: 24px 0;
   text-align: center;
 }
+.gpa.panel {
+  margin: 0;
+}
 .gpa dt {
   color: var(--muted);
+}
+/* 시뮬레이터: 아래에서 성적을 고르는 동안에도 결과가 보이게 메뉴 아래에 붙여 둠 */
+.gpa.result {
+  position: sticky;
+  top: 60px;
+  z-index: 1;
+  margin: 0 0 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  background-color: #fff;
 }
 .gpa dd {
   margin: 0;
@@ -369,6 +385,64 @@ h1.page-title {
   margin: 0 -8px;
   padding: 7px 8px;
   border-radius: 8px;
+}
+/* 남은 학점이 가장 먼저 보이게 크게, 들은 학점과 필요 학점은 작게 */
+.left {
+  color: var(--accent);
+  font-weight: 700;
+}
+.left.done {
+  color: var(--muted);
+}
+.area-sub {
+  flex: 1; /* 이름 옆에 붙고, 남은 학점은 오른쪽 끝으로 */
+  font-size: 14px;
+  color: var(--muted);
+}
+/* 영역 네모를 옆으로 나란히 */
+.tiles {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.tile {
+  flex: 1 1 0; /* 모두 같은 너비 */
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background-color: #fff;
+}
+.tile .area-text {
+  display: block;
+}
+.tile .area-sub {
+  display: block;
+  margin-top: 6px;
+}
+.area-sub span, .tile .left {
+  white-space: nowrap;
+}
+.tile .left {
+  display: block;
+  margin: 2px 0 6px;
+  font-size: 24px;
+  line-height: 1.3;
+}
+.tile .peek {
+  min-width: 260px;
+}
+/* 오른쪽 끝 네모의 설명이 화면 밖으로 안 나가게 */
+.tile:last-child .peek {
+  left: auto;
+}
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+.side-by-side .field-grid {
+  grid-template-columns: repeat(2, 1fr);
 }
 .peek-btn {
   padding: 0;
@@ -401,6 +475,7 @@ h1.page-title {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: baseline;
   gap: 0 12px;
   margin-bottom: 6px;
 }
@@ -586,6 +661,12 @@ h1.page-title {
 .notice p {
   margin: 0 0 6px;
 }
+.notice .sim-list li {
+  border-color: #f0dfc0;
+}
+.notice .sim-list strong {
+  color: var(--text);
+}
 a.sub-btn {
   display: inline-flex;
   align-items: center;
@@ -684,6 +765,15 @@ p + .file-btn {
   flex-wrap: nowrap;
   margin: 0;
 }
+.sim-list .must {
+  color: var(--accent);
+}
+.sim-list b {
+  font-weight: 400;
+}
+.sim-list b.must {
+  font-weight: 700;
+}
 .sim-list .done strong {
   color: var(--muted);
 }
@@ -699,7 +789,57 @@ p + .file-btn {
   color: var(--accent);
 }
 
+/* 교과과정표: 1학기는 왼쪽, 2학기는 오른쪽. 여름, 겨울학기는 한 줄을 다 씀 */
+.terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
+}
+.terms > div {
+  grid-column: 1 / -1;
+}
+.terms > .term-10 {
+  grid-column: 1;
+}
+.terms > .term-20 {
+  grid-column: 2;
+}
+/* 고치는 칸은 좁아도 안 넘치게 */
+.terms .course-form .name-input {
+  flex-basis: 100%;
+}
+/* 주전공과 복수전공 고르기 */
+.major-tabs {
+  display: flex;
+  margin-top: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.major-tabs button {
+  padding: 10px 18px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+}
+.major-tabs button:hover {
+  color: var(--accent);
+}
+.major-tabs button.active {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 700;
+}
+.major-tabs span {
+  font-size: 14px;
+  font-weight: 400;
+}
+
 /* ---------- 넣기 상자와 방법 고르기 ---------- */
+
+.add-more {
+  padding: 10px 18px;
+}
 
 .add-title {
   display: flex;
@@ -746,7 +886,38 @@ p + .file-btn {
 /* ---------- 메인 ---------- */
 
 .plan {
-  margin-top: 20px;
+  margin-top: 12px;
+}
+.my-major {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+.per-semester {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.per-semester label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.per-semester label span {
+  white-space: nowrap;
+}
+.per-semester input {
+  width: 84px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 16px;
 }
 .big {
   font-size: 24px;
@@ -813,6 +984,30 @@ p + .file-btn {
   .gpa.result dd {
     font-size: 19px;
   }
+  .tiles {
+    gap: 6px;
+  }
+  .tile {
+    padding: 10px 8px;
+  }
+  .tile .left {
+    font-size: 16px;
+  }
+  .tile .area-sub {
+    font-size: 13px;
+  }
+  .side-by-side, .terms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .terms > .term-10, .terms > .term-20 {
+    grid-column: 1;
+  }
+  .major-tabs button {
+    flex: 1;
+    min-height: 48px;
+    padding: 10px 4px;
+    font-size: 16px;
+  }
   .sim-list select {
     font-size: 16px;
   }
@@ -835,49 +1030,65 @@ p + .file-btn {
     flex: 1 1 100%;
   }
 
-  /* 7칸짜리 표는 폰에 안 들어가서, 과목 하나를 카드 하나로 바꿔 보여 줌 */
+  /* 7칸짜리 표는 폰에 안 들어가서, 과목 하나를 두 줄로 바꿔 보여 줌: 과목명, 그 아래에 학점과 성적과 영역.
+     영역을 바꾸거나 지울 때는 "수정"을 누름. 평점과 최종성적 칸은 PC에서만 보임 */
   .course-table, .course-table tbody, .course-table td {
     display: block;
   }
-  .course-table thead {
+  .course-table thead,
+  .course-table td[data-label="평점"],
+  .course-table td[data-label="최종성적"],
+  .course-table .only-pc,
+  .area-cell select {
     display: none;
   }
   .course-table tr {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 16px;
-    padding: 12px 0;
+    gap: 2px 12px;
+    position: relative;
+    padding: 10px 76px 10px 0; /* 오른쪽은 "수정" 자리 */
     border-bottom: 1px solid #eee;
+  }
+  .course-table tr.editing {
+    padding-right: 0;
   }
   .course-table td {
     padding: 0;
     border: none;
     text-align: left;
-  }
-  .course-table td.name {
-    flex-basis: 100%;
-    font-weight: 700;
-  }
-  .course-table td[data-label]::before {
-    content: attr(data-label) " "; /* 없어진 제목 줄 대신 칸 이름을 앞에 붙임 */
     font-size: 14px;
     color: var(--muted);
   }
-  .course-table td.area-cell {
+  .course-table td.name {
     flex-basis: 100%;
-    order: 1; /* 숫자 칸들 다음 줄로 */
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .course-table td[data-label="학점"]::after {
+    content: "학점";
+  }
+  .course-table td[data-label="성적"] {
+    order: -1; /* 과목명 다음, 학점 앞 */
+    font-weight: 700;
+    color: var(--text);
+  }
+  .course-table td.name {
+    order: -2;
+  }
+  .area-name {
+    display: inline;
   }
   .course-table td.actions {
-    flex-basis: 100%;
-    order: 2;
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
   }
   .course-table .editing > td {
     flex-basis: 100%;
     padding: 0 8px;
-  }
-  .area-cell select {
-    padding: 8px;
-    font-size: 16px;
   }
 }
 

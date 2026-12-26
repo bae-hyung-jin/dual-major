@@ -150,6 +150,11 @@ export function getItemStatus(item, courses) {
   return taken.length > 0 ? "다시 듣기" : "";
 }
 
+// 앞으로 들어야 하는 과목인지. 메인의 남은 학점처럼 수강 중인 과목은 들었다고 봄
+export const isLeft = ({ status }) => status !== "이수" && status !== "수강 중";
+
+export const isMust = ({ kind }) => kind.endsWith("필");
+
 // 학년·학기 순서로 묶기
 export function groupItems(items) {
   const keys = [...new Set(items.map((i) => `${i.grade}-${i.term}`))].sort();

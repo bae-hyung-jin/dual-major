@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { editItem, getItemStatus, splitByMajor } from "../lib/curriculum";
+import { editItem, getItemStatus, KINDS, splitByMajor } from "../lib/curriculum";
 import { jumpTo } from "../lib/jump";
+import { SHOWS } from "../lib/view";
 import AddBox from "./AddBox";
 import CurriculumAdd from "./CurriculumAdd";
 import CurriculumList from "./CurriculumList";
@@ -21,11 +22,13 @@ function CurriculumPage({
 
   const [isOpen, setIsOpen] = useState(shown.length === 0);
   const [message, setMessage] = useState(""); // 방금 넣은 결과
+  const [pickedTab, setPickedTab] = useState("");
   // 과목이 없거나 북마크로 표가 도착했으면 접을 수 없게 펼쳐 둠
   const mustOpen = shown.length === 0 || received !== undefined;
 
   const addTable = (incoming, text) => {
     onAddItems(incoming);
+    setPickedTab(KINDS[incoming[0]?.kind] ?? ""); // 방금 넣은 학과가 보이게
     setMessage(text);
     // 아직 과목이 없는 학과가 더 있으면 이어서 넣을 수 있게 펼쳐 둠
     setIsOpen(emptyCount > 1);
@@ -47,7 +50,27 @@ function CurriculumPage({
 
   // 과목 목록들이 똑같이 받는 것
   const listProps = { courses, view, setView, onUpdate: updateItem, onDelete: deleteItems };
-  const doneCount = shown.filter((i) => i.status === "이수").length;
+  // 학과가 둘이면 한 번에 하나씩 보여 줌. "그 밖의 과목"도 있으면 같이 고름
+  const tabs = [...sections.map(({ area }) => area), ...(others.length > 0 ? ["그 밖의 과목"] : [])];
+  const tab = tabs.includes(pickedTab) ? pickedTab : tabs[0];
+  const countLeft = (list, show) => list.filter(SHOWS[show].test).length;
+  const tabItems = sections.find((s) => s.area === tab)?.items ?? others;
+
+  const filter = tabItems.length > 0 && (
+    <div className="tabs" role="group" aria-label="볼 과목">
+      {Object.entries(SHOWS).map(([id, { label }]) => (
+        <button
+          key={id}
+          type="button"
+          className={view.show === id ? "active" : ""}
+          aria-pressed={view.show === id}
+          onClick={() => setView({ ...view, show: id })}
+        >
+          {label} {countLeft(tabItems, id)}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <>
@@ -90,17 +113,25 @@ function CurriculumPage({
         <>
           <CurriculumSummary items={shown} courses={courses} settings={settings} />
           <div id="list">
-            {doneCount > 0 && (
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={view.hideDone}
-                  onChange={(e) => setView({ ...view, hideDone: e.target.checked })}
-                />
-                들은 과목 {doneCount}개 숨기기
-              </label>
+            {tabs.length > 1 && (
+              <div className="major-tabs" role="group" aria-label="볼 학과">
+                {tabs.map((name) => {
+                  const list = sections.find((s) => s.area === name)?.items ?? others;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className={name === tab ? "active" : ""}
+                      aria-pressed={name === tab}
+                      onClick={() => setPickedTab(name)}
+                    >
+                      {name} <span>{list.length > 0 ? `${list.filter((i) => i.status === "이수").length}/${list.length}` : "표 없음"}</span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
-            {sections.map(({ area, name, items: list }) => (
+            {sections.filter(({ area }) => area === tab).map(({ area, name, items: list }) => (
               <MajorCurriculum
                 key={area}
                 area={area}
@@ -113,15 +144,17 @@ function CurriculumPage({
                   setIsOpen(true);
                   jumpTo("add");
                 }}
+                filter={filter}
                 {...listProps}
               />
             ))}
-            {others.length > 0 && (
+            {tab === "그 밖의 과목" && (
               <section>
                 {sections.length > 0 && <h3 className="major-title">그 밖의 과목</h3>}
                 <p>
                   {others.length}과목 중 {others.filter((i) => i.status === "이수").length}과목을 들었어요.
                 </p>
+                {filter}
                 <CurriculumList listKey="그 밖" items={others} {...listProps} />
               </section>
             )}

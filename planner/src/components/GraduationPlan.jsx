@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { getCreditsToGraduate, getEarnedCredits } from "../lib/calc";
 import { assumePassed } from "../lib/course";
+import AreaProgress from "./AreaProgress";
 
 const TYPES = { double: "복수전공", single: "단수전공" };
 
-// 졸업까지 최소 학점, 학기당 학점, 다른 전공 유형으로 졸업할 때와 비교
-function GraduationPlan({ courses, settings }) {
+// 졸업까지 최소 학점과 영역별 남은 학점을 한 상자에. 아래에는 학기당 학점과, 다른 전공 유형으로 졸업할 때와 비교
+function GraduationPlan({ courses, settings, onMove }) {
   const [semesters, setSemesters] = useState("");
 
   // 수강 중인 과목은 모두 통과한다고 보고 계산함
@@ -21,7 +22,7 @@ function GraduationPlan({ courses, settings }) {
   const perSemester = Number.isInteger(count) && count > 0 ? Math.ceil(plan.credits / count) : null;
 
   return (
-    <div className="panel plan">
+    <section className="panel plan" id="areas" aria-label="영역별 남은 학점">
       <p className="big">
         {plan.credits > 0 ? <>졸업까지 최소 <strong>{plan.credits}학점</strong> 남았어요</> : "졸업에 필요한 학점을 다 채웠어요"}
       </p>
@@ -29,12 +30,11 @@ function GraduationPlan({ courses, settings }) {
       {plan.byArea > plan.byTotal && (
         <p className="hint">졸업 전체 학점보다 영역별로 남은 학점이 더 많아서, 영역에 맞춰 계산했어요.</p>
       )}
-      <p className="hint">
-        {TYPES[otherType]}으로 졸업한다면 최소 {other.credits}학점이에요.
-      </p>
+      <AreaProgress courses={courses} settings={settings} onMove={onMove} />
+      {courses.length > 0 && <p className="hint">영역에 마우스를 올리거나 누르면 들은 과목이 보여요.</p>}
       {plan.credits > 0 && (
-        <>
-          <label className="field short">
+        <div className="per-semester">
+          <label>
             <span>{pending > 0 ? "이번 학기 뒤 남은 학기 수" : "남은 학기 수"}</span>
             <input
               inputMode="numeric"
@@ -43,10 +43,13 @@ function GraduationPlan({ courses, settings }) {
               onChange={(e) => setSemesters(e.target.value)}
             />
           </label>
-          {perSemester !== null && <p className="hint" role="status">한 학기에 {perSemester}학점쯤 들으면 돼요.</p>}
-        </>
+          {perSemester !== null && <strong role="status">한 학기에 {perSemester}학점쯤 들으면 돼요.</strong>}
+        </div>
       )}
-    </div>
+      <p className="hint">
+        {TYPES[otherType]}으로 졸업한다면 최소 {other.credits}학점이에요.
+      </p>
+    </section>
   );
 }
 

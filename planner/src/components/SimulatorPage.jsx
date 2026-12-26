@@ -10,6 +10,12 @@ import TargetGpa from "./TargetGpa";
 
 const format = (gpa) => (gpa.average === null ? "-" : gpa.average.toFixed(2));
 
+// 바뀐 것이 있을 때만 "전 → 후"로
+const change = (before, after) => (before === after ? before : `${before} → ${after}`);
+
+// 한꺼번에 고르는 버튼
+const QUICK_GRADES = ["A+", "A", "B+"];
+
 // 예상 성적 고르는 칸
 function GradePicker({ name, value, grades, onChange }) {
   return (
@@ -34,6 +40,8 @@ function SimulatorPage({ courses, settings, sim, setSim, onMove }) {
   const creditsLeft = Math.max(0, getRequired(settings, "총학점") - getEarnedCredits(total));
 
   const setExpected = (id, grade) => setSim({ ...sim, expected: { ...sim.expected, [id]: grade } });
+  const setAllExpected = (grade) =>
+    setSim({ ...sim, expected: { ...sim.expected, ...Object.fromEntries(pending.map((c) => [c.id, grade])) } });
   const setRetake = (id, grade) => setSim({ ...sim, retakes: { ...sim.retakes, [id]: grade } });
   const setExtraGrade = (id, grade) =>
     setSim({ ...sim, extra: sim.extra.map((c) => (c.id === id ? { ...c, grade } : c)) });
@@ -53,18 +61,29 @@ function SimulatorPage({ courses, settings, sim, setSim, onMove }) {
         </div>
         <div>
           <dt>전체 평균</dt>
-          <dd>{format(before)} → {format(after)}</dd>
+          <dd>{change(format(before), format(after))}</dd>
         </div>
         <div>
           <dt>이수 학점</dt>
-          <dd>{getEarnedCredits(courses)} → {getEarnedCredits(total)}</dd>
+          <dd>{change(getEarnedCredits(courses), getEarnedCredits(total))}</dd>
         </div>
       </dl>
 
       <h2 className="section-title" id="this-semester">이번 학기 과목</h2>
       <p className="hint">
-        성적 화면에서 &ldquo;성적 미정&rdquo;으로 넣은 과목이 나와요. 여기서 고른 성적은 연습용이라 진짜 성적은 안 바뀌어요.
+        {pending.length > 0
+          ? "예상 성적을 고르면 위의 평균이 바로 바뀌어요. 연습용이라 진짜 성적은 안 바뀌어요."
+          : "성적 화면에서 “성적 미정”으로 넣은 과목이 여기에 나와요. 지금은 없어서, 가상 과목을 더해 볼 수 있어요."}
       </p>
+      {pending.length > 1 && (
+        <div className="button-row" role="group" aria-label="예상 성적 한꺼번에 고르기">
+          <span className="hint">한꺼번에</span>
+          {QUICK_GRADES.map((grade) => (
+            <button key={grade} type="button" className="sub-btn" onClick={() => setAllExpected(grade)}>모두 {grade}</button>
+          ))}
+          <button type="button" className="sub-btn" onClick={() => setAllExpected("")}>지우기</button>
+        </div>
+      )}
       <ul className="sim-list">
         {pending.map((c) => (
           <li key={c.id}>

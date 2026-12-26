@@ -193,8 +193,8 @@ function App() {
     <div className="App">
       <Nav page={page} onMove={move} />
       <main className="page">
-        {/* 메인에는 앱 이름, 다른 화면에는 그 화면의 이름 */}
-        <h1 className={page === "home" ? "" : "page-title"}>{page === "home" ? "학점계산기" : getPageLabel(page)}</h1>
+        {/* 메인에는 앱 이름, 다른 화면에는 그 화면의 이름. 다 넣은 뒤에는 남은 학점이 먼저 보이게 메인도 작게 */}
+        <h1 className={page === "home" && !(settings.guide && courses.length > 0) ? "" : "page-title"}>{page === "home" ? "학점계산기" : getPageLabel(page)}</h1>
         {!storageOk && (
           <p className="notice">이 브라우저에서는 저장이 안 돼요. 창을 닫으면 입력한 내용이 사라져요.</p>
         )}

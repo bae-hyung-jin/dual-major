@@ -42,6 +42,10 @@ function SemesterTable({ semesterKey, label, courses, majorType, view, setView, 
                     submitLabel="저장"
                     majorType={majorType}
                     onCancel={() => setEditingId(null)}
+                    onDelete={() => {
+                      setEditingId(null); // 지운 것을 되돌렸을 때 고치는 칸이 아니라 원래 줄로 보이게
+                      onDelete(c.id);
+                    }}
                     onSubmit={(course) => {
                       onUpdate(course);
                       setEditingId(null);
@@ -55,6 +59,8 @@ function SemesterTable({ semesterKey, label, courses, majorType, view, setView, 
                 <td data-label="학점">{c.credit}</td>
                 <td data-label="성적">{c.grade || "미정"}</td>
                 <td data-label="영역" className="area-cell">
+                  {/* 폰에서는 고르는 칸 대신 글자로 보여 주고, 바꿀 때는 "수정"을 누름 */}
+                  <span className="area-name">{[c.area || "영역 미정", isGeneral(c) && c.geArea].filter(Boolean).join(", ")}</span>
                   <AreaSelect
                     label={`${c.name} 영역`}
                     value={c.area}
@@ -75,7 +81,7 @@ function SemesterTable({ semesterKey, label, courses, majorType, view, setView, 
                   <button type="button" className="sub-btn row-btn" aria-label={`${c.name} 수정`} onClick={() => setEditingId(c.id)}>
                     수정
                   </button>
-                  <button type="button" className="delete-btn row-btn" aria-label={`${c.name} 삭제`} onClick={() => onDelete(c.id)}>
+                  <button type="button" className="delete-btn row-btn only-pc" aria-label={`${c.name} 삭제`} onClick={() => onDelete(c.id)}>
                     삭제
                   </button>
                 </td>

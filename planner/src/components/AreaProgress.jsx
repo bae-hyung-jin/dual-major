@@ -1,8 +1,8 @@
 import { getAreaCredits, getEarnedCredits, getPendingCredits, getRequired } from "../lib/calc";
 import ProgressRow from "./ProgressRow";
 
-// 졸업 전체 학점과 영역별(주전공, 복수전공, 교양) 남은 학점
-function AreaProgress({ courses, settings }) {
+// 졸업 전체 막대와, 영역별(주전공, 복수전공, 교양) 남은 학점 네모
+function AreaProgress({ courses, settings, onMove }) {
   const { majorType } = settings;
   const areas = majorType === "double" ? ["주전공", "복수전공", "교양"] : ["주전공", "교양"];
 
@@ -12,36 +12,40 @@ function AreaProgress({ courses, settings }) {
   const hiddenCredits = majorType === "single" ? getAreaCredits(courses, "복수전공") : 0;
 
   return (
-    <div className="area">
+    <>
+      <div className="tiles">
+        {areas.map((name) => {
+          const list = courses.filter((c) => c.area.startsWith(name));
+          return (
+            <ProgressRow
+              key={name}
+              tile
+              name={name}
+              earned={getAreaCredits(courses, name)}
+              pending={getPendingCredits(list)}
+              required={getRequired(settings, name)}
+              courses={list}
+            />
+          );
+        })}
+      </div>
       <ProgressRow
         name="졸업 전체"
         earned={getEarnedCredits(courses)}
         pending={getPendingCredits(courses)}
         required={getRequired(settings, "총학점")}
       />
-      {areas.map((name) => {
-        const list = courses.filter((c) => c.area.startsWith(name));
-        return (
-          <ProgressRow
-            key={name}
-            name={name}
-            earned={getAreaCredits(courses, name)}
-            pending={getPendingCredits(list)}
-            required={getRequired(settings, name)}
-            courses={list}
-          />
-        );
-      })}
       {freeCredits > 0 && <p className="hint">일반선택 {freeCredits}학점은 졸업 전체에만 들어가요.</p>}
       {hiddenCredits > 0 && (
         <p className="hint">복수전공으로 표시된 {hiddenCredits}학점은 졸업 전체에만 들어가요.</p>
       )}
       {noAreaCount > 0 && (
-        <p className="hint warn">
-          영역을 안 고른 과목이 {noAreaCount}개 있어요. 성적 화면에서 골라 주세요.
-        </p>
+        <div className="notice undo">
+          <span>영역을 안 고른 과목이 {noAreaCount}개 있어요. 골라야 영역별 학점이 맞아요.</span>
+          <button type="button" className="sub-btn" onClick={() => onMove("grades")}>지금 고르기</button>
+        </div>
       )}
-    </div>
+    </>
   );
 }
 
