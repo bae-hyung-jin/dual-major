@@ -30,7 +30,7 @@ export const getExtraRows = (extra) =>
     return { name, unit, required, done, left: Math.max(0, required - done) };
   });
 
-// "비교과 가져오기" 북마크가 보낸 것에서 쓸 수 있는 항목만 고름: [{ name, unit, required, done }]
+// 북마크가 SEMS+에서 보낸 것에서 쓸 수 있는 항목만 고름: [{ name, unit, required, done }]
 export const readExtraPayload = (payload) => {
   const list = Array.isArray(payload?.items) ? payload.items : [];
   return EXTRA_ITEMS.flatMap(({ name, unit }) => {

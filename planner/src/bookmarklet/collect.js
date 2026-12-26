@@ -1,25 +1,13 @@
-/* oxlint-disable no-unused-vars, no-unused-expressions */
-// 학교 포털에서 실행되는 "성적 가져오기" 북마크의 코드.
-// 앱에 합쳐지지 않고 글자 그대로 북마크 주소가 됨(lib/bookmarklet.js). 그래서 import를 쓸 수 없고,
-// 다른 북마크와 같이 쓰는 코드(shared.js)는 "__SHARED__" 자리에 들어감.
-// 주석은 이렇게 한 줄을 통째로 써야 함(북마크를 만들 때 주석 줄을 지움).
+/* oxlint-disable no-undef, no-unused-vars */
+// 북마크를 학교 포털에서 눌렀을 때 성적을 가져오는 부분. main.js의 "__GRADES__" 자리에 들어감.
+// 주석은 한 줄을 통째로 써야 함.
 //
 // 하는 일: 이미 로그인된 화면에서 내 성적을 읽음 → 앱에 필요한 칸만 골라 학점계산기로 보냄.
 // 비밀번호와 학번은 읽지도 묻지도 않고, 학점계산기 말고 다른 곳으로는 아무것도 안 보냄.
-(async (appUrl) => {
-  const PORTAL = "https://info.seowon.ac.kr";
+const importGrades = async () => {
   const API = "/sch/sgra/SgradcCtr/";
   const MENU = "?menuId=M106021&pgmId=P004511";
   const TERMS = { 10: "1학기", 11: "여름학기", 20: "2학기", 21: "겨울학기", 30: "3학기", 40: "4학기" };
-
-  "__SHARED__";
-
-  if (location.origin !== PORTAL) {
-    show("학교 포털에 로그인하고 성적조회 화면에서 눌러 주세요.", [
-      ["포털 열기", () => window.open(PORTAL, "seowon-school")],
-    ]);
-    return;
-  }
 
   // ---------- 성적 읽기 ----------
 
@@ -124,4 +112,4 @@
     message: { type: "seowon-credit:grades", payload },
     copyText: JSON.stringify(payload),
   });
-})("__APP_URL__");
+};

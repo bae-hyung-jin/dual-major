@@ -339,18 +339,23 @@ test("수강 중인 과목을 통과로 보기: 이미 이수한 과목의 재�
 
 const readSource = (name) => readFileSync(new URL(`../src/bookmarklet/${name}.js`, import.meta.url), "utf8");
 
-test("북마크 주소: 주석이 없고 문법이 맞고, 같이 쓰는 코드와 앱 주소가 들어감", () => {
-  for (const name of ["collect", "curriculum", "extra"]) {
-    const url = makeBookmarklet(readSource(name), readSource("shared"), 'https://example.com/a"$&b');
-    assert.ok(url.startsWith("javascript:"));
-    const code = decodeURIComponent(url.slice("javascript:".length));
-    assert.doesNotMatch(code, /^\s*\/[/*]/m);
-    assert.doesNotMatch(code, /__SHARED__|__APP_URL__/);
-    assert.match(code, /const sendToApp = /);
-    assert.ok(code.endsWith(String.raw`)("https://example.com/a\"$&b");`));
-    new Function(code); // 문법이 틀리면 여기서 에러가 남
+const PARTS = { SHARED: "shared", GRADES: "collect", CURRICULUM: "curriculum", EXTRA: "extra" };
+
+test("북마크 주소: 주석이 없고 문법이 맞고, 네 파일과 앱 주소가 들어감", () => {
+  const parts = Object.fromEntries(Object.entries(PARTS).map(([name, file]) => [name, readSource(file)]));
+  const url = makeBookmarklet(readSource("main"), parts, 'https://example.com/a"$&b');
+  assert.ok(url.startsWith("javascript:"));
+  const code = decodeURIComponent(url.slice("javascript:".length));
+  assert.doesNotMatch(code, /^\s*\/[/*]/m);
+  assert.doesNotMatch(code, /"__[A-Z_]+__"/);
+  for (const name of ["sendToApp", "importGrades", "importCurriculum", "importExtra"]) {
+    assert.ok(code.includes(`const ${name} = `), name);
   }
-  // 교과과정표와 비교과 북마크는 학교의 다른 페이지를 부르지 않음
+  for (const origin of [PORTAL_ORIGIN, SCHOOL_ORIGIN, SEMS_ORIGIN]) assert.ok(code.includes(`"${origin}"`), origin);
+  assert.ok(code.endsWith(String.raw`)("https://example.com/a\"$&b");`));
+  new Function(code); // 문법이 틀리면 여기서 에러가 남
+  assert.ok(url.length < 60000); // 파이어폭스는 북마크 주소를 65,536자까지만 받음
+  // 교과과정표와 비교과를 가져올 때는 학교의 다른 페이지를 부르지 않음
   for (const name of ["curriculum", "extra"]) assert.doesNotMatch(readSource(name), /fetch\(|XMLHttpRequest|\.submit\(/);
 });
 
@@ -421,7 +426,7 @@ test("성적 받기: 열려 있던 탭에서는 내가 연 학교 탭이 보낸 
   assert.deepEqual(back, [["seowon-credit:received", SEMS_ORIGIN], ["seowon-credit:received", SEMS_ORIGIN]]);
   // 북마크 코드에 적힌 탭 이름이 앱과 같아야 돌아올 수 있음
   assert.match(readSource("shared"), new RegExp(`window\\.open\\(appUrl \\+ hash, "${APP_TAB}"\\)`));
-  assert.match(readSource("collect"), new RegExp(`window\\.open\\(PORTAL, "${SCHOOL_TAB}"\\)`));
+  assert.match(readSource("main"), new RegExp(`window\\.open\\(PORTAL, "${SCHOOL_TAB}"\\)`));
 });
 
 test("성적 받기: 평소에는 가만히 있고, 연결이 끊겼으면 null", () => {

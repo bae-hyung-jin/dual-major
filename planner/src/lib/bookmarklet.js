@@ -1,10 +1,12 @@
-// "성적 가져오기", "교과과정표 가져오기", "비교과 가져오기" 북마크의 주소 만들기와, 북마크가 보낸 것 받기.
+// 북마크의 주소 만들기와, 북마크가 보낸 것 받기. 북마크 하나가 성적, 교과과정표, 비교과를 모두 가져옴.
+
+export const BOOKMARK_NAME = "학점계산기로 가져오기";
 
 export const PORTAL_ORIGIN = "https://info.seowon.ac.kr";
 export const SCHOOL_ORIGIN = "https://www.seowon.ac.kr";
 export const SEMS_ORIGIN = "https://semsplus.seowon.ac.kr";
 
-// 북마크마다 앱을 여는 주소(hash), 보내는 곳(origin), 보내는 것의 이름(type)
+// 가져오는 것마다 앱을 여는 주소(hash), 보내는 곳(origin), 보내는 것의 이름(type)
 const SENDERS = {
   grades: { hash: "#import", origin: PORTAL_ORIGIN, type: "seowon-credit:grades" },
   curriculum: { hash: "#import-curriculum", origin: SCHOOL_ORIGIN, type: "seowon-credit:curriculum" },
@@ -26,11 +28,11 @@ export const getAppUrl = ({ protocol, origin, pathname }) =>
   protocol === "http:" || protocol === "https:" ? origin + pathname : "";
 
 // 코드 글자(source)를 javascript: 주소로 바꿈. 북마크를 누르면 지금 보는 화면에서 이 코드가 실행됨
-// shared는 북마크들이 같이 쓰는 코드
-export function makeBookmarklet(source, shared, appUrl) {
-  const code = source
-    .replace('"__SHARED__";', () => shared)
-    .replace(/^\/\*.*\*\/$/gm, "") // 검사 도구에게 하는 말 지우기
+// parts = { 이름: "__이름__" 자리에 넣을 코드 }
+export function makeBookmarklet(source, parts, appUrl) {
+  const code = Object.entries(parts)
+    .reduce((text, [name, part]) => text.replace(`"__${name}__";`, () => part), source)
+    .replace(/^\s*\/\*.*\*\/$/gm, "") // 검사 도구에게 하는 말 지우기
     .replace(/^\s*\/\/.*$/gm, "") // 주석 줄 지우기
     .replace(/\n\s*/g, "\n") // 들여쓰기와 빈 줄을 지워 짧게
     .replace('"__APP_URL__"', () => JSON.stringify(appUrl));

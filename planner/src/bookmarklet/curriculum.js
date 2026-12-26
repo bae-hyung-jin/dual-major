@@ -1,19 +1,10 @@
-/* oxlint-disable no-unused-vars, no-unused-expressions */
-// 학과 홈페이지의 "교과과정표" 페이지에서 실행되는 "교과과정표 가져오기" 북마크의 코드.
-// collect.js처럼 글자 그대로 북마크 주소가 됨. 주석은 한 줄을 통째로 써야 함.
+/* oxlint-disable no-undef, no-unused-vars */
+// 북마크를 학과 홈페이지에서 눌렀을 때 교과과정표를 가져오는 부분. main.js의 "__CURRICULUM__" 자리에 들어감.
+// 주석은 한 줄을 통째로 써야 함.
 //
 // 하는 일: 사람이 직접 열어 둔 화면에 보이는 표만 읽어서 학점계산기로 보냄.
 // 학교는 프로그램이 이 페이지들을 돌며 읽는 것을 막아 두었으므로, 여기서 다른 페이지를 부르지 않음.
-((appUrl) => {
-  const SITE = "https://www.seowon.ac.kr";
-
-  "__SHARED__";
-
-  if (location.origin !== SITE) {
-    show("학과 홈페이지의 교과과정표 화면에서 눌러 주세요.");
-    return;
-  }
-
+const importCurriculum = () => {
   const clean = (node) => (node?.textContent ?? "").replace(/\s+/g, " ").trim();
   const tables = [];
   let notSearched = false;
@@ -39,7 +30,7 @@
     return;
   }
   if (tables.length === 0) {
-    show("이 화면에서 교과과정표를 찾지 못했어요. 표가 PDF나 그림이면 학점계산기의 “PDF”를 써 주세요.");
+    show("이 화면에서 교과과정표를 찾지 못했어요. 학과 홈페이지의 교과과정표 화면에서 눌러 주세요. 표가 PDF나 그림이면 학점계산기의 “PDF”를 써 주세요.");
     return;
   }
 
@@ -53,4 +44,4 @@
     // "표 붙여 넣기" 칸이 읽는 모양. 첫 줄은 사람이 알아보게 적은 것이라 칸이 하나뿐이고, 앱은 건너뜀
     copyText: tables.map((t) => `${t.year ? `${t.year}년 ` : ""}${t.title}\n${t.text}`).join("\n\n"),
   });
-})("__APP_URL__");
+};
