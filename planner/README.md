@@ -1,9 +1,9 @@
-# 서원대 학점계산기 (백업용 완성본)
+# 서원대 학점계산기 (완성본)
 
-이 저장소의 `fb89822` 커밋을 복사해서 남은 기능까지 채운 버전이에요. 저장소 맨 위의 원본 앱과 따로 움직이고, 원본 코드와 원본 사이트는 바꾸지 않아요.
+처음 버전([`fb89822` 커밋](https://github.com/bae-hyung-jin/dual-major/tree/fb898229f1be512574538f57941ffa0f7ea5a9c6))을 복사해서 남은 기능까지 채운 앱이에요. 처음 버전의 코드는 2026년 12월 27일에 저장소에서 지웠고, 이제 이 폴더만 고쳐요.
 
 
-배포 주소: https://seowon-credit-planner.vercel.app (Vercel 프로젝트 `seowon-credit-planner`, 원본 사이트와 별개). 이 저장소와 연결돼 있어서, main에 합치면 이 사이트도 저절로 바뀌어요.
+배포 주소: https://seowon-credit-planner.vercel.app (Vercel 프로젝트 `seowon-credit-planner`). 이 저장소와 연결돼 있어서, main에 합치면 이 사이트도 저절로 바뀌어요.
 
 전체 작업 흐름과 인수인계 정리는 [`HANDOVER.md`](./HANDOVER.md)에 모아 두었어요.
 
