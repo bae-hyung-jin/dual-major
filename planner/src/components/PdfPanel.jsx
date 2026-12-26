@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getGuideLabel, getGuides } from "../lib/guide";
 import PdfCoursePreview from "./PdfCoursePreview";
 import RequirementPicker from "./RequirementPicker";
+import SchoolLink from "./SchoolLink";
 
 const GUIDES = getGuides();
 
@@ -101,7 +102,7 @@ function PdfPanel({ place, settings, onApplyGuide, onAddItems }) {
           {GUIDES.map(({ label, url }, i) => (
             <span key={url}>
               {i > 0 && ", "}
-              <a href={url} target="_blank" rel="noreferrer">{label}</a>
+              <SchoolLink href={url}>{label}</SchoolLink>
             </span>
           ))}
           . 새 학기 것이 아직 없으면 지난 학기 것을 써도 돼요.

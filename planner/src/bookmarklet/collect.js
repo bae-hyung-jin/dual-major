@@ -16,7 +16,7 @@
 
   if (location.origin !== PORTAL) {
     show("학교 포털에 로그인하고 성적조회 화면에서 눌러 주세요.", [
-      ["포털 열기", () => window.open(PORTAL, "_blank", "noopener")],
+      ["포털 열기", () => window.open(PORTAL, "seowon-school")],
     ]);
     return;
   }

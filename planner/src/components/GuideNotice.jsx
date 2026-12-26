@@ -1,5 +1,6 @@
 import { APP_GUIDE } from "../data/guide";
 import { getGuideLabel, getGuideToCheck } from "../lib/guide";
+import SchoolLink from "./SchoolLink";
 
 // 졸업 요건을 채운 뒤 새 안내서가 나오면, 바뀐 학점이 있는지 다시 확인하라고 알려 줌
 function GuideNotice({ settings, setSettings, onMove }) {
@@ -17,7 +18,7 @@ function GuideNotice({ settings, setSettings, onMove }) {
         {next.inApp ? "바뀐 학점이 있는지 바로 보여 줘요." : "새 안내서를 받아서 넣으면 바뀐 학점이 있는지 보여 줘요."}
       </p>
       <div className="button-row">
-        {!next.inApp && <a className="sub-btn" href={next.url} target="_blank" rel="noreferrer">안내서 받기</a>}
+        {!next.inApp && <SchoolLink className="sub-btn" href={next.url}>안내서 받기</SchoolLink>}
         {onMove && (
           <button type="button" className="sub-btn" onClick={() => onMove("settings")}>
             {next.inApp ? "확인하러 가기" : "PDF 넣으러 가기"}

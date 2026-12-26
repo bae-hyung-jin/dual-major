@@ -11,6 +11,16 @@ const SENDERS = {
   extra: { hash: "#import-extra", origin: SEMS_ORIGIN, type: "seowon-credit:extra" },
 };
 
+// 탭 이름. 같은 이름으로 열면 새 탭을 또 만들지 않고 그 탭을 다시 씀.
+// "seowon-credit"은 bookmarklet/shared.js에도 적혀 있음
+export const APP_TAB = "seowon-credit";
+export const SCHOOL_TAB = "seowon-school";
+
+const findKind = (hash) => Object.keys(SENDERS).find((kind) => SENDERS[kind].hash === hash);
+
+// 북마크가 붙인 # 주소인지
+export const isBookmarkHash = (hash) => findKind(hash) !== undefined;
+
 // 앱의 주소. HTML 파일을 직접 연 경우(file://)에는 받을 주소가 없어서 빈 글자
 export const getAppUrl = ({ protocol, origin, pathname }) =>
   protocol === "http:" || protocol === "https:" ? origin + pathname : "";
@@ -27,26 +37,39 @@ export function makeBookmarklet(source, shared, appUrl) {
   return `javascript:${encodeURIComponent(code.trim())}`;
 }
 
-// 북마크가 연 탭이면 보낸 탭에 준비됐다고 알리고 기다림. 받으면 onReceive(종류, 내용)을 부름. 정리 함수를 돌려줌
-export function listenForBookmark(win, onReceive) {
-  const [kind, sender] = Object.entries(SENDERS).find(([, { hash }]) => hash === win.location.hash) ?? [];
-  if (!kind) return () => {};
-  if (!win.opener) {
-    onReceive(kind, null); // 보낸 탭과 연결이 끊긴 채로 열림 → 복사해서 넣도록 안내
-    return () => {};
+// 나를 연 탭이거나, 내가 연 탭(또는 거기서 열린 창)인지
+function isRelated(source, win) {
+  if (!source) return false;
+  if (source === win.opener) return true;
+  let tab = source.opener;
+  for (let step = 0; tab && step < 3; step += 1) {
+    if (tab === win) return true;
+    tab = tab.opener;
   }
+  return false;
+}
+
+// 북마크가 보내는 것을 기다림. 받으면 onReceive(종류, 내용)을 부름. 정리 함수를 돌려줌
+export function listenForBookmark(win, onReceive) {
+  win.name = APP_TAB; // 북마크가 이 이름으로 이 탭을 찾아옴
 
   const handleMessage = (event) => {
-    // 아무 사이트나 보낼 수 없게, 학교 주소이면서 나를 연 탭이 보낸 것만 받음
-    if (event.origin !== sender.origin || event.source !== win.opener) return;
-    if (event.data?.type !== sender.type) return;
+    // 아무 사이트나 보낼 수 없게, 정해진 학교 주소이면서 나와 이어진 탭이 보낸 것만 받음
+    const kind = Object.keys(SENDERS).find((name) => SENDERS[name].type === event.data?.type);
+    if (!kind || event.origin !== SENDERS[kind].origin || !isRelated(event.source, win)) return;
     // 새로고침했을 때 또 기다리지 않게 주소의 # 뒤를 지움. 화면을 옮기기 전에 지워야 뒤로 가도 안 남음
-    win.history.replaceState(null, "", win.location.pathname + win.location.search);
+    if (isBookmarkHash(win.location.hash)) {
+      win.history.replaceState(null, "", win.location.pathname + win.location.search);
+    }
     onReceive(kind, event.data.payload);
-    win.opener.postMessage({ type: "seowon-credit:received" }, sender.origin);
+    event.source.postMessage({ type: "seowon-credit:received" }, event.origin);
   };
-
   win.addEventListener("message", handleMessage);
-  win.opener.postMessage({ type: "seowon-credit:ready" }, sender.origin);
+
+  // 북마크가 새로 연 탭이면 보낸 탭에 준비됐다고 알림
+  const opened = findKind(win.location.hash);
+  if (opened && win.opener) win.opener.postMessage({ type: "seowon-credit:ready" }, SENDERS[opened].origin);
+  if (opened && !win.opener) onReceive(opened, null); // 보낸 탭과 연결이 끊긴 채로 열림 → 복사해서 넣도록 안내
+
   return () => win.removeEventListener("message", handleMessage);
 }
