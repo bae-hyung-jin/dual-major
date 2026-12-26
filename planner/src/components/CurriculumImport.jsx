@@ -35,6 +35,7 @@ function CurriculumImport({ settings, received, onAdd, onDone }) {
             <input
               type="checkbox"
               checked={picked[i]}
+              disabled={table.isOtherYear}
               onChange={(e) => setPicked(picked.map((p, k) => (k === i ? e.target.checked : p)))}
             />
             <span>
