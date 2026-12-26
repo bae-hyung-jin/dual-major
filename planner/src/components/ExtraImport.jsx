@@ -15,7 +15,7 @@ function ExtraImport({ received, onAdd, onDone }) {
   const missing = EXTRA_ITEMS.filter(({ name }) => !items.some((item) => item.name === name)).map(({ name }) => name);
 
   return (
-    <section className="panel">
+    <section className="panel extra-import">
       <p className="answer">학교에서 비교과를 가져왔어요. 맞는지 확인해 주세요.</p>
       <ul className="plain-list">
         {items.map(({ name, unit, required, done }) => (

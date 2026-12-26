@@ -505,6 +505,9 @@ h1.page-title {
 
 /* ---------- 포털 성적 가져오기 ---------- */
 
+.extra-import {
+  margin-bottom: 16px;
+}
 .import {
   margin: 12px 0;
   padding: 12px 16px;
