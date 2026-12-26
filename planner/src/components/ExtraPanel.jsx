@@ -62,13 +62,13 @@ function ExtraPanel({ extra, setExtra, received, onImportDone }) {
           <div key={name} className="area-row">
             <div className="area-text">
               <strong>{name}</strong>
-              <span>
-                {done} / {required} ({left > 0 ? `${left}${unit} 남음` : "다 채웠어요"})
-              </span>
+              <span className="area-sub">{done} / {required}</span>
+              <span className={left > 0 ? "left" : "left done"}>{left > 0 ? `${left}${unit} 남음` : "다 채웠어요"}</span>
             </div>
             <div className="bar">
               <div className="bar-fill" style={{ width: `${getPercent(done, required)}%` }} />
             </div>
+
           </div>
         ))}
       </div>

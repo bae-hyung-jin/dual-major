@@ -2,7 +2,7 @@ import { useState } from "react";
 import CurriculumFields from "./CurriculumFields";
 
 // 교과과정표 과목 하나 고치기. onSave는 저장하지 못한 이유를 돌려줌(저장했으면 "")
-function CurriculumEdit({ item, courses, onSave, onCancel }) {
+function CurriculumEdit({ item, courses, onSave, onCancel, onDelete }) {
   const [form, setForm] = useState({ ...item, subs: item.subs.join(", ") });
   const [error, setError] = useState("");
   const listId = `subs-${item.id}`;
@@ -32,6 +32,7 @@ function CurriculumEdit({ item, courses, onSave, onCancel }) {
       </label>
       <button type="submit" className="main-btn">저장</button>
       <button type="button" className="sub-btn" onClick={onCancel}>취소</button>
+      <button type="button" className="delete-btn" onClick={onDelete}>이 과목 삭제</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

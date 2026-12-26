@@ -3,7 +3,7 @@ import { findCurriculum } from "../data/presets";
 import CurriculumList from "./CurriculumList";
 
 // 설정에서 고른 학과 하나의 교과과정표
-function MajorCurriculum({ area, name, items, year, isLoading = false, onAutoFetch, onOpenAdd, ...listProps }) {
+function MajorCurriculum({ area, name, items, year, isLoading = false, onAutoFetch, onOpenAdd, filter, ...listProps }) {
   const done = items.filter((i) => i.status === "이수").length;
   // 앱에 들어 있던 표만 보고 있으면 그 표가 어디까지인지 알려 줌
   const ready = findCurriculum(name, year);
@@ -39,6 +39,7 @@ function MajorCurriculum({ area, name, items, year, isLoading = false, onAutoFet
           </div>
         </div>
       )}
+      {filter}
       <CurriculumList listKey={area} items={items} {...listProps} />
     </section>
   );

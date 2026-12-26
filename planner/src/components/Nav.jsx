@@ -7,6 +7,7 @@ import { PAGES } from "../lib/pages";
 function Nav({ page, onMove }) {
   const [openId, setOpenId] = useState(null);
   const nav = useRef(null);
+  const clickedAt = useRef(0); // 메뉴를 마지막으로 누른 때
 
   // 펼친 채로 메뉴 밖을 누르면 닫음
   useEffect(() => {
@@ -18,7 +19,13 @@ function Nav({ page, onMove }) {
     return () => document.removeEventListener("pointerdown", handleOutside);
   }, [openId]);
 
+  // 메뉴를 눌러 화면을 옮긴 바로 뒤에는 펼치지 않음. 안 그러면 하위 메뉴가 새 화면의 윗부분을 가림
+  const handleEnter = (event, id) => {
+    if (event.pointerType === "mouse" && Date.now() - clickedAt.current > 600) setOpenId(id);
+  };
+
   const handleMenu = (id) => {
+    clickedAt.current = Date.now();
     if (id === page) return setOpenId(openId === id ? null : id);
     onMove(id);
     setOpenId(null);
@@ -44,7 +51,7 @@ function Nav({ page, onMove }) {
         <div
           key={id}
           className="menu"
-          onPointerEnter={(e) => e.pointerType === "mouse" && setOpenId(id)}
+          onPointerEnter={(e) => handleEnter(e, id)}
           onPointerLeave={(e) => e.pointerType === "mouse" && setOpenId(null)}
           onKeyDown={(e) => handleKey(e, id)}
           onBlur={(e) => {

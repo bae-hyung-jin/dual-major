@@ -1,7 +1,6 @@
 import { GRADUATION_GPA } from "../data/constants";
 import { getGpa } from "../lib/calc";
 import { getExtraRows } from "../lib/extra";
-import AreaProgress from "./AreaProgress";
 import ExtraPanel from "./ExtraPanel";
 import GeneralLeft from "./GeneralLeft";
 import GeProgress from "./GeProgress";
@@ -19,6 +18,8 @@ function HomePage({
   const { average } = getGpa(courses);
   const byArea = (area) => courses.filter((c) => c.area === area);
   const majorText = guide && `${guide.year}년 입학, ${guide.major}${isDouble && guide.second ? ` + ${guide.second}` : ""}`;
+  // 2017년 이전 입학자처럼 대영역이 없으면(모두 0) 안 보여 줌
+  const hasGeAreas = Object.values(geRequired).some((credit) => credit > 0);
 
   // 비교과: 학과와 성적이 없어도, 가져왔거나 넣은 것이 있으면 보여 줌
   const extraSection = (
@@ -38,7 +39,7 @@ function HomePage({
   return (
     <>
       {guide && hasCourses ? (
-        <div className="notice undo plain">
+        <div className="my-major">
           <span>{isDouble ? "복수전공" : "단수전공"}, {majorText}</span>
           <button type="button" className="sub-btn" onClick={() => onMove("settings")}>바꾸기</button>
         </div>
@@ -74,31 +75,11 @@ function HomePage({
       {!guide && !hasCourses && hasExtra && extraSection}
       {(guide || hasCourses) && (
         <>
-          <GraduationPlan courses={courses} settings={settings} />
-          <h2 className="section-title" id="areas">영역별 남은 학점</h2>
-          {hasCourses && <p className="hint">영역에 마우스를 올리거나 누르면 들은 과목이 보여요.</p>}
-          <AreaProgress courses={courses} settings={settings} />
-          {/* 2017년 이전 입학자처럼 대영역이 없으면(모두 0) 안 보여 줌 */}
-          {Object.values(geRequired).some((credit) => credit > 0) && (
-            <>
-              <h2 className="section-title" id="ge-areas">교양 대영역</h2>
-              <GeProgress courses={courses} geRequired={geRequired} />
-              {guide?.general && (
-                <GeneralLeft
-                  list={guide.general}
-                  courses={courses}
-                  geRequired={geRequired}
-                  view={view}
-                  setView={setView}
-                />
-              )}
-            </>
-          )}
-          {extraSection}
+          <GraduationPlan courses={courses} settings={settings} onMove={onMove} />
           {hasCourses && (
             <>
               <h2 className="section-title" id="gpa">평균 평점</h2>
-              <dl className="gpa">
+              <dl className="gpa panel">
                 <div>
                   <dt>전체</dt>
                   <dd>{formatGpa(courses)}</dd>
@@ -119,6 +100,29 @@ function HomePage({
                   졸업하려면 전체 평균 평점이 {GRADUATION_GPA.toFixed(2)} 이상이어야 해요. 지금은 {average.toFixed(2)}예요.
                 </p>
               )}
+            </>
+          )}
+          {/* PC에서는 교양과 비교과를 나란히 */}
+          <div className={hasGeAreas ? "side-by-side" : ""}>
+            {hasGeAreas && (
+              <div>
+                <h2 className="section-title" id="ge-areas">교양 대영역</h2>
+                <GeProgress courses={courses} geRequired={geRequired} onMove={onMove} />
+              </div>
+            )}
+            <div>{extraSection}</div>
+          </div>
+          {hasGeAreas && guide?.general && (
+            <GeneralLeft
+              list={guide.general}
+              courses={courses}
+              geRequired={geRequired}
+              view={view}
+              setView={setView}
+            />
+          )}
+          {hasCourses && (
+            <>
               <h2 className="section-title">더 해 보기</h2>
               <ul className="sim-list">
                 <li>

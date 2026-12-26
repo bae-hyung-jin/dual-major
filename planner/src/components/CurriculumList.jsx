@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { groupItems } from "../lib/curriculum";
+import { groupItems, isMust } from "../lib/curriculum";
+import { SHOWS } from "../lib/view";
 import CurriculumEdit from "./CurriculumEdit";
 import Fold from "./Fold";
 
@@ -22,6 +23,7 @@ function CurriculumList({ listKey, items, courses, view, setView, onUpdate, onDe
             courses={courses}
             onSave={(changes) => handleSave(item.id, changes)}
             onCancel={() => setEditingId(null)}
+            onDelete={() => onDelete([item])}
           />
         </li>
       );
@@ -31,7 +33,7 @@ function CurriculumList({ listKey, items, courses, view, setView, onUpdate, onDe
         <div>
           <strong>{item.name}</strong>
           <span>
-            {item.kind}, {item.credit}학점
+            <b className={isMust(item) ? "must" : ""}>{item.kind}</b>, {item.credit}학점
             {item.subs.length > 0 && `, 대치과목: ${item.subs.join(", ")}`}
           </span>
         </div>
@@ -45,34 +47,35 @@ function CurriculumList({ listKey, items, courses, view, setView, onUpdate, onDe
           >
             수정
           </button>
-          <button
-            type="button"
-            className="delete-btn row-btn"
-            aria-label={`${item.name} 교과과정표에서 삭제`}
-            onClick={() => onDelete([item])}
-          >
-            삭제
-          </button>
         </div>
       </li>
     );
   };
 
-  const visible = view.hideDone ? items.filter((i) => i.status !== "이수") : items;
-  if (visible.length === 0 && items.length > 0) return <p className="hint">남은 과목이 없어요.</p>;
+  const visible = items.filter((i) => SHOWS[view.show].test(i));
+  if (visible.length === 0 && items.length > 0) return <p className="hint">{SHOWS[view.show].empty}</p>;
 
-  return groupItems(visible).map((group) => (
-    <Fold
-      key={group.key}
-      foldKey={`${listKey}:${group.key}`}
-      view={view}
-      setView={setView}
-      title={group.label}
-      side={`${group.items.length}과목`}
-      level="h4"
-    >
-      <ul className="sim-list">{group.items.map(renderItem)}</ul>
-    </Fold>
+  // 학년마다 한 줄. PC에서는 교과과정표처럼 1학기는 왼쪽, 2학기는 오른쪽에 둠
+  const groups = groupItems(visible);
+  const grades = [...new Set(groups.map((g) => g.key.split("-")[0]))];
+
+  return grades.map((grade) => (
+    <div key={grade} className="terms">
+      {groups.filter((g) => g.key.split("-")[0] === grade).map((group) => (
+        <div key={group.key} className={`term-${group.key.split("-")[1]}`}>
+          <Fold
+            foldKey={`${listKey}:${group.key}`}
+            view={view}
+            setView={setView}
+            title={group.label}
+            side={`${group.items.length}과목`}
+            level="h4"
+          >
+            <ul className="sim-list">{group.items.map(renderItem)}</ul>
+          </Fold>
+        </div>
+      ))}
+    </div>
   ));
 }
 

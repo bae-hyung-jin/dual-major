@@ -7,8 +7,8 @@ import GeAreaSelect from "./GeAreaSelect";
 import SemesterSelect from "./SemesterSelect";
 
 // 과목 입력 폼. "추가"와 "수정"에서 같이 씀.
-// initial: 처음 채워 둘 값 / onSubmit: 완성된 과목을 받을 함수 / onCancel: 있으면 취소 버튼이 생김
-function CourseForm({ initial, submitLabel, onSubmit, onCancel, majorType }) {
+// initial: 처음 채워 둘 값 / onSubmit: 완성된 과목을 받을 함수 / onCancel, onDelete: 있으면 취소, 삭제 버튼이 생김
+function CourseForm({ initial, submitLabel, onSubmit, onCancel, onDelete, majorType }) {
   const [form, setForm] = useState(initial);
   const [error, setError] = useState("");
 
@@ -62,6 +62,7 @@ function CourseForm({ initial, submitLabel, onSubmit, onCancel, majorType }) {
       {isGeneral(form) && <GeAreaSelect value={form.geArea} onChange={(geArea) => change({ geArea })} />}
       <button type="submit" className="main-btn">{submitLabel}</button>
       {onCancel && <button type="button" className="sub-btn" onClick={onCancel}>취소</button>}
+      {onDelete && <button type="button" className="delete-btn" onClick={onDelete}>이 과목 삭제</button>}
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );
