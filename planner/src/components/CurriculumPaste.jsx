@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { parseCurriculumText } from "../lib/curriculum";
+import MajorChoice from "./MajorChoice";
 
 // 엑셀이나 구글 시트에서 복사한 표를 한 번에 넣기
-function CurriculumPaste({ onAdd }) {
+function CurriculumPaste({ settings, onAdd }) {
   const [text, setText] = useState("");
   const [isDouble, setIsDouble] = useState(false);
   const [message, setMessage] = useState("");
@@ -32,10 +33,7 @@ function CurriculumPaste({ onAdd }) {
         placeholder={"학년\t학기\t이수구분\t과목명\t학점\n1\t1\t전필\t예시 과목\t3"}
         onChange={(e) => setText(e.target.value)}
       />
-      <label className="check">
-        <input type="checkbox" checked={isDouble} onChange={(e) => setIsDouble(e.target.checked)} />
-        복수전공 학과의 표예요
-      </label>
+      <MajorChoice settings={settings} isDouble={isDouble} onChange={setIsDouble} />
       <button type="button" className="main-btn" onClick={handleAdd}>표 넣기</button>
       {message && <p className="hint" role="status">{message}</p>}
     </details>

@@ -34,7 +34,7 @@ function ClearPanel({ courseCount, onClearGrades, onClearAll }) {
             {asking === "grades"
               ? "시뮬레이터에 넣은 예상 성적도 같이 지워져요. 내 학과와 교과과정표는 남아요."
               : `과목 ${courseCount}개, 내 학과, 시뮬레이터, 교과과정표가 모두 지워지고 처음 상태가 돼요.`}{" "}
-            지우면 되돌릴 수 없으니, 필요하면 먼저 위에서 파일로 저장하세요.
+            지우면 되돌릴 수 없으니, 필요하면 먼저 설정에서 파일로 저장하세요.
           </p>
           <div className="button-row">
             <button type="button" className="main-btn" onClick={handleClear}>지우기</button>

@@ -50,7 +50,7 @@ function SettingsPage({
       </details>
       <h2 className="section-title">데이터 파일</h2>
       <BackupPanel data={backupData} onRestore={onRestore} />
-      <h2 className="section-title">저장된 정보 지우기</h2>
+      <h2 className="section-title">캐시 지우기 (저장된 정보)</h2>
       <ClearPanel courseCount={backupData.courses.length} onClearGrades={onClearGrades} onClearAll={onClearAll} />
     </>
   );

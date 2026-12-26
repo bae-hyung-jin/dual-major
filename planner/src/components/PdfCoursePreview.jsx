@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { groupItems, makeItem, normalizeKind } from "../lib/curriculum";
 import CurriculumFields from "./CurriculumFields";
+import MajorChoice from "./MajorChoice";
 
 // PDF에서 읽은 과목을 교과과정표에 넣기 전에 확인하고 고치는 화면
-function PdfCoursePreview({ result, onAdd, onCancel }) {
+function PdfCoursePreview({ result, settings, onAdd, onCancel }) {
   // 못 읽은 칸이 있는 과목은 처음부터 고치는 칸을 펼쳐 둠.
   // 고치는 동안 줄이 다른 자리로 옮겨 가지 않게, 처음에 정한 값(unclear)을 그대로 씀
   const [courses, setCourses] = useState(() =>
@@ -62,10 +63,7 @@ function PdfCoursePreview({ result, onAdd, onCancel }) {
       {result.repeated > 0 && <p className="hint">두 번 넘게 나온 과목 {result.repeated}개는 처음 것만 남겼어요.</p>}
       {result.cut && <p className="hint warn">쪽이 너무 많아서 앞의 200쪽만 읽었어요.</p>}
 
-      <label className="check">
-        <input type="checkbox" checked={isDouble} onChange={(e) => setIsDouble(e.target.checked)} />
-        복수전공 학과의 표예요
-      </label>
+      <MajorChoice settings={settings} isDouble={isDouble} onChange={setIsDouble} />
       <div className="button-row">
         <button type="button" className="main-btn" disabled={items.length === 0} onClick={() => onAdd(items)}>
           {items.length}과목 넣기
