@@ -17,6 +17,7 @@ import { getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_OR
 import { pickItems, readCurriculumPayload } from "../src/lib/curriculumImport.js";
 import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
 import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
+import { getExtraRows, normalizeExtra } from "../src/lib/extra.js";
 import { isFolded, normalizeView, toggleFold } from "../src/lib/view.js";
 import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
 
@@ -306,7 +307,7 @@ test("교과과정표 고치기와 대치과목", () => {
 });
 
 test("백업 파일: 저장했다가 되살리면 그대로, 다른 파일은 거절", () => {
-  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(MULTIMEDIA_CURRICULUM[0])], view: { hideDone: true, folded: ["grades:2025-10"] } };
+  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(MULTIMEDIA_CURRICULUM[0])], extra: { ...normalizeExtra(null), 실용인: { required: 2, done: 1 } }, view: { hideDone: true, folded: ["grades:2025-10"] } };
   data.settings.majorType = "single";
   assert.deepEqual(parseBackup(makeBackup(data)), data);
   assert.equal(parseBackup('{"courses":[]}'), null);
@@ -530,4 +531,12 @@ test("메뉴: 하위 메뉴의 자리가 화면마다 겹치지 않고 비어 �
     assert.ok(page.sections.length >= 2);
     assert.equal(new Set(page.sections.map((s) => s.id)).size, page.sections.length);
   }
+});
+
+test("비교과와 CUKI: 처음 값, 남은 만큼, 이상한 값", () => {
+  const start = normalizeExtra(null);
+  assert.deepEqual(getExtraRows(start).map((r) => r.left), [1, 1, 1, 150]);
+  const some = normalizeExtra({ 민주시민: { done: 3 }, "CUKI 마일리지": { required: 100, done: 40 }, 창의인재: { required: -1, done: "많이" }, 엉뚱: { done: 1 } });
+  assert.deepEqual(getExtraRows(some).map((r) => [r.done, r.required, r.left]), [[3, 1, 0], [0, 1, 1], [0, 1, 1], [40, 100, 60]]);
+  assert.deepEqual(Object.keys(some), ["민주시민", "창의인재", "실용인", "CUKI 마일리지"]);
 });

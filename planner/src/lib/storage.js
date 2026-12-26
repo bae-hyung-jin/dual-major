@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from "../data/constants.js";
 import { makeCourse } from "./course.js";
 import { MULTIMEDIA_CURRICULUM, MULTIMEDIA_MAJOR } from "../data/presets.js";
 import { makeItem } from "./curriculum.js";
+import { normalizeExtra } from "./extra.js";
 import { cleanGuide } from "./guide.js";
 import { normalizeSim } from "./simulate.js";
 import { normalizeView } from "./view.js";
@@ -62,12 +63,13 @@ const EXAMPLE_CODES = new Set(MULTIMEDIA_CURRICULUM.map((c) => c.code));
 const makeSavedItem = (raw) =>
   makeItem(raw && raw.major === undefined && EXAMPLE_CODES.has(raw.code) ? { ...raw, major: MULTIMEDIA_MAJOR } : raw);
 
-// 앱이 저장하는 다섯 가지와 각각을 맞추는 함수
+// 앱이 저장하는 여섯 가지와 각각을 맞추는 함수
 const CLEANERS = {
   courses: (saved) => cleanList(saved, makeCourse),
   settings: cleanSettings,
   sim: normalizeSim,
   curriculum: (saved) => cleanList(saved, makeSavedItem),
+  extra: normalizeExtra,
   view: normalizeView,
 };
 

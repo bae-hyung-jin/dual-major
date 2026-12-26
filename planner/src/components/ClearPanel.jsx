@@ -32,8 +32,8 @@ function ClearPanel({ courseCount, onClearGrades, onClearAll }) {
           </p>
           <p>
             {asking === "grades"
-              ? "시뮬레이터에 넣은 예상 성적도 같이 지워져요. 내 학과와 교과과정표는 남아요."
-              : `과목 ${courseCount}개, 내 학과, 시뮬레이터, 교과과정표가 모두 지워지고 처음 상태가 돼요.`}{" "}
+              ? "시뮬레이터에 넣은 예상 성적도 같이 지워져요. 내 학과와 교과과정표, 비교과는 남아요."
+              : `과목 ${courseCount}개, 내 학과, 시뮬레이터, 교과과정표, 비교과가 모두 지워지고 처음 상태가 돼요.`}{" "}
             지우면 되돌릴 수 없어요.
           </p>
           <div className="button-row">

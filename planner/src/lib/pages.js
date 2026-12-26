@@ -6,6 +6,7 @@ export const PAGES = [
     sections: [
       { id: "areas", label: "영역별 남은 학점" },
       { id: "ge-areas", label: "교양 대영역" },
+      { id: "extra", label: "비교과와 CUKI" },
       { id: "gpa", label: "평균 평점" },
     ],
   },

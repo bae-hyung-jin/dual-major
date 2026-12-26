@@ -802,6 +802,7 @@ p + .file-btn {
     position: static;
   }
   .submenu {
+    top: calc(100% - 8px); /* 메뉴 줄의 아래 여백(8px)만큼 올려서 메뉴와 딱 붙임 */
     left: 4px;
     right: 4px;
     min-width: 0; /* 왼쪽 여백만큼 화면 밖으로 넘치지 않게 */
