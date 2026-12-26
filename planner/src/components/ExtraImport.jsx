@@ -1,6 +1,6 @@
 import { EXTRA_ITEMS, readExtraPayload } from "../lib/extra";
 
-// 북마크가 보낸 비교과를 확인하고 넣기. received = 북마크가 보낸 것(연결이 끊겼으면 null)
+// 가져온 비교과를 확인하고 넣기. received = 북마크나 붙여 넣기로 가져온 것(연결이 끊겼으면 null)
 function ExtraImport({ received, onAdd, onDone }) {
   const items = readExtraPayload(received);
 

@@ -6,7 +6,7 @@ import MajorChoice from "./MajorChoice";
 
 const appUrl = getAppUrl(window.location);
 
-// 학과 홈페이지의 교과과정표를 북마크로 가져오기. received = 북마크가 보낸 것(연결이 끊겼으면 null, 없으면 undefined)
+// 학과 홈페이지의 교과과정표를 북마크로 가져오기. received = 북마크나 붙여 넣기로 가져온 것(연결이 끊겼으면 null, 없으면 undefined)
 function CurriculumImport({ settings, received, onAdd, onDone }) {
   const [result, setResult] = useState(() => (received ? readCurriculumPayload(received, settings) : null));
   const [picked, setPicked] = useState(() => result?.tables.map((t) => t.problem === "") ?? []);
@@ -25,7 +25,10 @@ function CurriculumImport({ settings, received, onAdd, onDone }) {
       <div>
         <p className="answer">학과 홈페이지에서 표 {result.tables.length}개를 가져왔어요.</p>
         {settings.guide && !result.area && (
-          <p className="error" role="alert">설정에서 고른 학과의 페이지가 아니에요. 내 학과의 표가 맞는지 확인해 주세요.</p>
+          <p className="error" role="alert">{received.isPasted ? "어느 학과의 표인지 알 수 없어요. " : "설정에서 고른 학과의 페이지가 아니에요. "}내 학과의 표가 맞는지 확인해 주세요.</p>
+        )}
+        {settings.guide && received.isPasted && result.tables.some((table) => !table.year) && (
+          <p className="hint">붙여 넣은 표에는 연도가 없어요. {settings.guide.year}년 입학자의 표가 맞는지 확인해 주세요.</p>
         )}
         {result.tables.map((table, i) => (
           <label key={i} className="check">
@@ -72,7 +75,7 @@ function CurriculumImport({ settings, received, onAdd, onDone }) {
         </li>
         <li>연도를 고르는 칸이 있으면 내 입학 연도{settings.guide && `(${settings.guide.year}년)`}로 바꾸고 “검색”을 눌러요.</li>
         <li>북마크바의 “{BOOKMARK_NAME}”를 눌러요.</li>
-        <li>{appUrl ? "이 학점계산기 탭으로 돌아오면 표를 확인하고 넣어요." : "화면에 뜬 상자에서 “복사하기”를 누르고, 위의 “표 붙여 넣기”에 넣어요."}</li>
+        <li>{appUrl ? "이 학점계산기 탭으로 돌아오면 표를 확인하고 넣어요." : "화면에 뜬 상자에서 “복사하기”를 누르고, 위의 “붙여 넣기”에 넣어요."}</li>
       </ol>
       <p className="hint">
         직접 연 화면의 표만 읽고, 다른 페이지는 부르지 않아요. 표마다 연도를 따로 검색해야 하면 한 표씩 여러 번 가져와도 돼요.

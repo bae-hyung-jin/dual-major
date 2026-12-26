@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { getPercent } from "../lib/calc";
 import { isPhone } from "../lib/device";
-import { getExtraRows } from "../lib/extra";
+import { getExtraRows, SEMS_URL } from "../lib/extra";
 import ExtraGuide from "./ExtraGuide";
 import ExtraImport from "./ExtraImport";
 import MethodTabs from "./MethodTabs";
 import NumberField from "./NumberField";
+import PasteGuide from "./PasteGuide";
+import SchoolLink from "./SchoolLink";
 
 // 비교과 영역과 CUKI 마일리지: 지금까지 한 만큼을 넣으면 남은 만큼을 보여 줌.
-// received = 북마크가 보낸 것(연결이 끊겼으면 null, 없으면 undefined)
+// received = 북마크나 붙여 넣기로 가져온 것(연결이 끊겼으면 null, 없으면 undefined)
 function ExtraPanel({ extra, setExtra, received, onImportDone }) {
   const [message, setMessage] = useState("");
   const top = useRef(null);
@@ -74,9 +76,18 @@ function ExtraPanel({ extra, setExtra, received, onImportDone }) {
         <summary>한 만큼 넣기</summary>
         <MethodTabs
           label="비교과 넣는 방법"
-          start={received === null || isPhone() ? "form" : "school"}
+          start={received === null || isPhone() ? "form" : "paste"}
           methods={[
-            { id: "school", name: "학교에서 가져오기 (PC)", content: <ExtraGuide /> },
+            {
+              id: "paste",
+              name: "붙여 넣기",
+              content: (
+                <PasteGuide>
+                  <li><SchoolLink href={SEMS_URL}>SEMS+</SchoolLink>에 로그인하고 인증 &gt; 내 인증 현황 &gt; 비교과 졸업인증을 열어요.</li>
+                </PasteGuide>
+              ),
+            },
+            { id: "school", name: "북마크 (PC)", content: <ExtraGuide /> },
             { id: "form", name: "직접 입력", content: form },
           ]}
         />

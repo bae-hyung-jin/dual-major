@@ -24,9 +24,8 @@ function CurriculumPaste({ settings, onAdd }) {
 
   return (
     <>
-      <p className="hint">
-        학과 홈페이지나 엑셀, 구글 시트의 표를 제목 줄까지 복사해서 붙여 넣어요. 학과 홈페이지에서 연도를 고를 수 있으면 내 입학 연도로 바꾸고 내 전공의 표만 복사해 주세요.
-      </p>
+      <h3>표만 복사했을 때</h3>
+      <p className="hint">엑셀이나 구글 시트의 표는 제목 줄까지 복사해서 아래 칸에 붙여 넣어요.</p>
       <textarea
         aria-label="교과과정표"
         rows={5}

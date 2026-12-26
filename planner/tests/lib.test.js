@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
+import vm from "node:vm";
+import { makeReader, toAscii } from "../scripts/my-import.mjs";
 import {
   getAreaCredits, getCreditsToGraduate, getEarnedCredits, getGeCredits, getGpa, getPercent, groupBySemester, normalizeGrade, parseCredit,
 } from "../src/lib/calc.js";
@@ -17,6 +19,7 @@ import {
   APP_TAB, getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_ORIGIN, SCHOOL_TAB, SEMS_ORIGIN,
 } from "../src/lib/bookmarklet.js";
 import { pickItems, readCurriculumPayload } from "../src/lib/curriculumImport.js";
+import { readPaste } from "../src/lib/pasteImport.js";
 import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
 import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
 import { getExtraRows, normalizeExtra, readExtraPayload } from "../src/lib/extra.js";
@@ -594,4 +597,50 @@ test("앱의 교과과정표 바로 보여 주기: 내 학과와 연도가 맞�
   assert.deepEqual(addReadyItems([shown[0]], settings, []), [shown[0]]); // 이미 과목이 있으면 그대로
   assert.deepEqual(findEmptied(shown, [], settings), [MULTIMEDIA_MAJOR]);
   assert.deepEqual(findEmptied(shown, shown.slice(1), settings), []);
+});
+
+// ---------- 통째로 복사해서 붙여 넣기 ----------
+
+test("붙여 넣은 글이 무엇인지 알아냄", () => {
+  const extra = readPaste(
+    "홍길동(1234) 님\n민주시민\n최소 1개 프로그램 이수\n3개 이수\n창의인재\n최소 1개 프로그램 이수\n0개 이수\n종합 결과\n" +
+      "졸업 전 CUKI 마일리지 점수의 총합이 150점 이상\n150점 / 1,200점 이수",
+  );
+  assert.deepEqual(extra, {
+    extra: {
+      items: [
+        { name: "민주시민", required: 1, done: 3 },
+        { name: "창의인재", required: 1, done: 0 },
+        { name: "CUKI 마일리지", required: 150, done: 1200 },
+      ],
+    },
+  });
+
+  const grades = readPaste("2026학년도 2학기\n순번\t이수구분\t교과목명\t학점\t등급\n1\t전공필수\t예시과목\t3\tA+\n합계\t\t\t3\t");
+  assert.equal(grades.grades.dsSgra211.length, 1);
+  const [course] = parsePortalData(grades.grades).courses;
+  assert.deepEqual(
+    [course.year, course.term, course.name, course.credit, course.grade, course.area],
+    ["2026", "20", "예시과목", 3, "A+", "주전공"],
+  );
+
+  const table = readPaste("메뉴\n예시학부(예시전공) 교과과정\n학년\t학기\t이수구분\t교과목명\t학점\n1\t1\t전필\t예시\t3\n바닥글");
+  assert.equal(table.curriculum.tables[0].title, "예시학부(예시전공) 교과과정");
+  assert.ok(!table.curriculum.tables[0].text.includes("바닥글"));
+
+  assert.equal(readPaste("아무 글"), null);
+  assert.equal(readPaste("[1, 2"), null);
+});
+
+test("내 PC에서 가져온 성적과 비교과를 함께 읽음", async () => {
+  const items = [{ name: "민주시민", required: 1, done: 2 }];
+  const all = { app: "seowon-credit-all", version: 1, grades: { dsSgra211: [{ subjtNm: "예시과목" }] }, extra: { items } };
+  const text = toAscii(all);
+  assert.match(text, /^[ -~]+$/); // 클립보드에서 한글이 깨지지 않게 영문자만
+  assert.deepEqual(readPaste(text), { grades: all.grades, extra: all.extra });
+  assert.equal(readPaste(toAscii({ ...all, grades: null, extra: null })), null);
+
+  const read = (code) => vm.runInNewContext(makeReader(code, "run"), {});
+  const result = await read("const run = async () => { show(\"읽는 중\"); sendToApp({ message: { payload: 1 } }); };");
+  assert.deepEqual({ ...result }, { payload: 1, note: "읽는 중" });
 });

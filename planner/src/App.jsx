@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Nav from "./components/Nav";
 import ClearFooter from "./components/ClearFooter";
 import GuideNotice from "./components/GuideNotice";
@@ -11,6 +11,8 @@ import { listenForBookmark } from "./lib/bookmarklet";
 import { mergeItems, tagMajor } from "./lib/curriculum";
 import { fillGeAreas } from "./lib/general";
 import { getPageLabel } from "./lib/pages";
+import { listenForPaste } from "./lib/paste";
+import { readPaste } from "./lib/pasteImport";
 import { addReadyItems, findEmptied } from "./lib/ready";
 import { canSave, getEmptyData, load, onOtherTabSave, save } from "./lib/storage";
 import { usePage } from "./lib/usePage";
@@ -40,18 +42,48 @@ function App() {
   const [view, setView] = useSavedState("view"); // 접어 둔 목록 같은 보기 설정
   const { page, from, move, back } = usePage();
   const [storageOk] = useState(canSave);
-  // 북마크가 보낸 것: { grades: 성적, curriculum: 교과과정표, extra: 비교과 }. 연결에 실패하면 null, 받은 게 없으면 undefined
+  // 북마크나 붙여 넣기로 가져온 것: { grades: 성적, curriculum: 교과과정표, extra: 비교과 }. 연결에 실패하면 null, 받은 게 없으면 undefined
   const [received, setReceived] = useState({});
   const [receiveCount, setReceiveCount] = useState(0);
+  const [pasteError, setPasteError] = useState(false);
 
+  // 비교과는 메인에 있고, 나머지는 화면 이름과 같음
+  const moveToImport = useCallback((kind) => move(kind === "extra" ? "home" : kind), [move]);
+
+  // items = { 종류: 내용 }. 여러 가지면 첫째 것부터 확인함
+  const receive = useCallback(
+    (items) => {
+      setReceived(items);
+      setReceiveCount((count) => count + 1);
+      setPasteError(false);
+      moveToImport(Object.keys(items)[0]);
+    },
+    [moveToImport],
+  );
+
+  // 하나를 확인하고 나면, 같이 가져온 것이 더 있을 때 그 화면으로 이어서 감
+  const finishImport = (kind) => {
+    const { [kind]: _done, ...rest } = received;
+    setReceived(rest);
+    const [next] = Object.keys(rest);
+    if (next) moveToImport(next);
+  };
+
+  useEffect(() => listenForBookmark(window, (kind, payload) => receive({ [kind]: payload })), [receive]);
+
+  // 학교 화면을 통째로 복사해 와서 아무 데서나 붙여 넣으면, 무엇인지 알아보고 맞는 화면으로 감
   useEffect(
     () =>
-      listenForBookmark(window, (kind, payload) => {
-        setReceived({ [kind]: payload });
-        setReceiveCount((count) => count + 1);
-        move(kind === "extra" ? "home" : kind); // 비교과는 메인에 있고, 나머지는 화면 이름과 같음
+      listenForPaste(({ text, html }) => {
+        const found = readPaste(text, html ? new DOMParser().parseFromString(html, "text/html") : null);
+        if (found) {
+          receive(found);
+        } else {
+          setPasteError(true);
+          window.scrollTo(0, 0);
+        }
       }),
-    [move],
+    [receive],
   );
 
   // 안내서로 졸업 요건을 맞출 때 교양 과목의 대영역도 같이 채움
@@ -107,6 +139,15 @@ function App() {
         {!storageOk && (
           <p className="notice">이 브라우저에서는 저장이 안 돼요. 창을 닫으면 입력한 내용이 사라져요.</p>
         )}
+        {pasteError && (
+          <div className="notice undo" role="alert">
+            <span>
+              붙여 넣은 내용에서 성적, 비교과, 교과과정표를 찾지 못했어요. 화면이 다 열린 다음 Ctrl + A로 통째로 복사했는지 확인해
+              주세요. 그래도 안 되면 북마크로 가져와 주세요.
+            </span>
+            <button type="button" className="sub-btn" onClick={() => setPasteError(false)}>닫기</button>
+          </div>
+        )}
         {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={move} />}
         {page === "settings" && <GuideNotice settings={settings} setSettings={setSettings} />}
         {page === "home" && (
@@ -118,7 +159,7 @@ function App() {
             setExtra={setExtra}
             received={received.extra}
             receiveCount={receiveCount}
-            onImportDone={() => setReceived({})}
+            onImportDone={() => finishImport("extra")}
             view={view}
             setView={setView}
             onMove={move}
@@ -133,7 +174,7 @@ function App() {
             generalList={settings.guide?.general}
             received={received.grades}
             receiveCount={receiveCount}
-            onImportDone={() => setReceived({})}
+            onImportDone={() => finishImport("grades")}
             view={view}
             setView={setView}
             onMove={move}
@@ -152,7 +193,7 @@ function App() {
             settings={settings}
             received={received.curriculum}
             receiveCount={receiveCount}
-            onImportDone={() => setReceived({})}
+            onImportDone={() => finishImport("curriculum")}
             view={view}
             setView={setView}
             onMove={move}

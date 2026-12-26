@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getAppUrl } from "../lib/bookmarklet";
+import { getAppUrl, PORTAL_ORIGIN } from "../lib/bookmarklet";
 import { isGeneral } from "../lib/calc";
 import { findSameCourse } from "../lib/course";
 import { isPhone } from "../lib/device";
@@ -7,6 +7,8 @@ import { parsePortalData, parsePortalJson } from "../lib/portalImport";
 import BookmarkGuide from "./BookmarkGuide";
 import ImportPreview from "./ImportPreview";
 import MethodTabs from "./MethodTabs";
+import PasteGuide from "./PasteGuide";
+import SchoolLink from "./SchoolLink";
 
 const appUrl = getAppUrl(window.location);
 
@@ -56,6 +58,11 @@ function ImportPanel({ courses, majorType, received, onApply, onDone, children }
           포털 탭과 연결되지 않았어요. 포털 화면의 상자에서 &ldquo;복사하기&rdquo;를 누르고 아래에 붙여 넣어 주세요.
         </p>
       )}
+      <PasteGuide>
+        <li><SchoolLink href={PORTAL_ORIGIN}>학교 포털</SchoolLink>에 로그인하고 성적조회 화면(학사서비스 &gt; 성적정보)을 열어요.</li>
+      </PasteGuide>
+      <p className="hint">한 번에 한 학기만 보이면 학기마다 한 번씩 해요. 잘 안 읽히면 북마크로 가져와 주세요.</p>
+      <h3>성적 데이터를 복사했을 때</h3>
       <textarea
         aria-label="복사한 성적"
         rows={4}
@@ -80,7 +87,7 @@ function ImportPanel({ courses, majorType, received, onApply, onDone, children }
       label="성적 넣는 방법"
       start={start}
       methods={[
-        { id: "portal", name: "포털에서 (PC)", content: <BookmarkGuide appUrl={appUrl} /> },
+        { id: "portal", name: "북마크 (PC)", content: <BookmarkGuide appUrl={appUrl} /> },
         { id: "paste", name: "붙여 넣기", content: paste },
         { id: "form", name: "직접 입력", content: children },
       ]}

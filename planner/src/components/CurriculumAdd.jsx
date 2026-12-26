@@ -1,11 +1,11 @@
 import { getCurriculumPage } from "../data/curriculumPages";
 import { findCurriculum } from "../data/presets";
 import { makeItem } from "../lib/curriculum";
-import { isPhone } from "../lib/device";
 import CurriculumForm from "./CurriculumForm";
 import CurriculumImport from "./CurriculumImport";
 import CurriculumPaste from "./CurriculumPaste";
 import MethodTabs from "./MethodTabs";
+import PasteGuide from "./PasteGuide";
 import PdfPanel from "./PdfPanel";
 import SchoolLink from "./SchoolLink";
 
@@ -18,8 +18,23 @@ function CurriculumAdd({ settings, sections, received, onAddTable, onAddOne, onA
   }
 
   const methods = [
-    { id: "school", name: "학과 홈페이지에서 (PC)", content: <CurriculumImport settings={settings} onAdd={onAddTable} onDone={onImportDone} /> },
-    { id: "paste", name: "표 붙여 넣기", content: <CurriculumPaste settings={settings} onAdd={onAddTable} /> },
+    {
+      id: "paste",
+      name: "붙여 넣기",
+      content: (
+        <>
+          <PasteGuide>
+            <li>
+              {settings.guide
+                ? `위의 “학과 페이지 열기”로 교과과정표를 열고, 연도를 고르는 칸이 있으면 ${settings.guide.year}년으로 바꾸고 “검색”을 눌러요.`
+                : "학과 홈페이지에서 내 입학 연도의 교과과정표를 열어요."}
+            </li>
+          </PasteGuide>
+          <CurriculumPaste settings={settings} onAdd={onAddTable} />
+        </>
+      ),
+    },
+    { id: "school", name: "북마크 (PC)", content: <CurriculumImport settings={settings} onAdd={onAddTable} onDone={onImportDone} /> },
     {
       id: "pdf",
       name: "PDF",
@@ -71,7 +86,7 @@ function CurriculumAdd({ settings, sections, received, onAddTable, onAddOne, onA
           학교 페이지와 연결되지 않았어요. 학교 페이지의 상자에서 &ldquo;복사하기&rdquo;를 누르고 아래에 붙여 넣어 주세요.
         </p>
       )}
-      <MethodTabs label="과목 넣는 방법" start={received === null || isPhone() ? "paste" : "school"} methods={methods} />
+      <MethodTabs label="과목 넣는 방법" start="paste" methods={methods} />
     </>
   );
 }
