@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getGuideLabel, getGuides } from "../lib/guide";
+import ContactHelp from "./ContactHelp";
 import PdfCoursePreview from "./PdfCoursePreview";
 import RequirementPicker from "./RequirementPicker";
 import SchoolLink from "./SchoolLink";
@@ -95,6 +96,7 @@ function PdfPanel({ place, settings, onApplyGuide, onAddItems }) {
       </label>
       {progress && <p className="hint" role="status">{progress}</p>}
       {error && <p className="error" role="alert">{error}</p>}
+      {error && <ContactHelp place={place === "settings" ? "설정" : "교과과정표"} problem={error} />}
       {message && <p className="notice" role="status">{message}</p>}
       {place === "settings" && (
         <p className="hint">

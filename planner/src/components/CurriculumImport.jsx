@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BOOKMARK_NAME, getAppUrl } from "../lib/bookmarklet";
 import { pickItems, readCurriculumPayload } from "../lib/curriculumImport";
 import BookmarkSetup from "./BookmarkSetup";
+import ContactHelp from "./ContactHelp";
 import MajorChoice from "./MajorChoice";
 
 const appUrl = getAppUrl(window.location);
@@ -68,6 +69,7 @@ function CurriculumImport({ settings, received, onAdd, onDone }) {
   return (
     <div className="guide">
       {isEmpty && <p className="error" role="alert">표에서 과목을 읽지 못했어요.</p>}
+      {isEmpty && <ContactHelp place="교과과정표" problem="북마크로 가져온 표에서 과목을 읽지 못했어요." />}
       <BookmarkSetup appUrl={appUrl} />
       <h3>교과과정표를 가져올 때</h3>
       <ol>

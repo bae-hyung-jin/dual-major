@@ -8,6 +8,8 @@ import {
   getAreaCredits, getCreditsToGraduate, getEarnedCredits, getGeCredits, getGpa, getGraduationShare, getPercent, groupBySemester,
   normalizeGrade, parseCredit,
 } from "../src/lib/calc.js";
+import { CONTACT_URL } from "../src/data/contact.js";
+import { checkContactUrl, makeReport } from "../src/lib/contact.js";
 import { assumePassed, findOldRetakes, findRetakable, makeCourse, mergeCourses } from "../src/lib/course.js";
 import { PAGES, getNextAction, getPageLabel, getSteps, readPlace } from "../src/lib/pages.js";
 import {
@@ -953,4 +955,15 @@ test("2022년 컴퓨터공학 프리셋과 전 학과 자동 교과과정표 가
     return { ok: true, json: async () => ({ path: "/koredu/3005/subview.do", tables: [] }) };
   });
   assert.equal(fetched.payload.path, "/koredu/3005/subview.do");
+});
+
+test("문의하기: 비었거나 잘못된 주소면 숨기고, 복사하는 글에는 화면과 문제만", () => {
+  const form = "https://docs.google.com/forms/d/e/abc/viewform";
+  assert.equal(checkContactUrl(form), form);
+  assert.equal(checkContactUrl("https://forms.gle/abc"), "https://forms.gle/abc");
+  for (const bad of ["", "forms.gle/abc", "http://forms.gle/abc", "javascript:alert(1)", "https://docs.google.com/forms/d/abc/edit"]) {
+    assert.equal(checkContactUrl(bad), "");
+  }
+  assert.ok(CONTACT_URL === "" || checkContactUrl(CONTACT_URL) === CONTACT_URL); // 넣은 주소가 틀리면 여기서 걸림
+  assert.equal(makeReport("교과과정표", "교과과정표를 찾지 못했어요."), "화면: 교과과정표\n문제: 교과과정표를 찾지 못했어요.");
 });

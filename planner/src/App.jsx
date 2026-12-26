@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Nav from "./components/Nav";
 import AdminImport from "./components/AdminImport";
 import ClearFooter from "./components/ClearFooter";
+import ContactHelp from "./components/ContactHelp";
 import GuideNotice from "./components/GuideNotice";
 import HomePage from "./components/HomePage";
 import GradesPage from "./components/GradesPage";
@@ -54,6 +55,7 @@ function App() {
   const [pasteError, setPasteError] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminNotice, setAdminNotice] = useState("");
+  const [tableProblem, setTableProblem] = useState(""); // 교과과정표를 자동으로 못 가져왔을 때, 문의에 적을 글
   const [loadingMajors, setLoadingMajors] = useState([]);
   const triedMajors = useRef(new Set());
 
@@ -68,6 +70,7 @@ function App() {
       setPasteError(false);
       setAdminOpen(false);
       setAdminNotice(warning);
+      setTableProblem("");
       moveToImport(Object.keys(items)[0]);
     },
     [moveToImport],
@@ -114,11 +117,13 @@ function App() {
       if (manual && emptied.includes(majorName)) {
         setView((prev) => ({ ...prev, emptied: prev.emptied.filter((name) => name !== majorName) }));
       }
+      if (manual) setTableProblem("");
       setLoadingMajors((list) => (list.includes(majorName) ? list : [...list, majorName]));
       try {
         const { payload, error } = await fetchCurriculumForMajor(majorName, year);
         if (!payload) {
           if (manual) {
+            setTableProblem(error === "noTable" ? "교과과정표를 찾지 못했어요." : "교과과정표를 자동으로 가져오지 못했어요.");
             setAdminNotice(
               error === "noTable"
                 ? `${majorName}의 ${year}년 교과과정표를 학교 홈페이지에서 찾지 못했어요.`
@@ -136,6 +141,7 @@ function App() {
           setCurriculum((prev) => mergeItems(prev, autoItems));
           if (manual) setAdminNotice(`${majorName} (${year}년) 교과과정표 ${autoItems.length}과목을 가져왔어요.`);
         } else if (manual) {
+          setTableProblem("교과과정표를 찾지 못했어요.");
           setAdminNotice(`${majorName}의 ${year}년 교과과정표를 찾지 못했어요.`);
         }
       } finally {
@@ -241,18 +247,20 @@ function App() {
           <p className="notice">이 브라우저에서는 저장이 안 돼요. 창을 닫으면 입력한 내용이 사라져요.</p>
         )}
         {pasteError && (
-          <div className="notice undo" role="alert">
+          <div className="notice undo wrap" role="alert">
             <span>
               붙여 넣은 내용에서 성적, 비교과, 교과과정표를 찾지 못했어요. 화면이 다 열린 다음 Ctrl + A로 통째로 복사했는지 확인해
               주세요. 그래도 안 되면 북마크로 가져와 주세요.
             </span>
             <button type="button" className="sub-btn" onClick={() => setPasteError(false)}>닫기</button>
+            <ContactHelp place={getPageLabel(page)} problem="붙여 넣은 내용을 읽지 못했어요." />
           </div>
         )}
         {adminNotice && (
-          <div className="notice undo" role="alert">
+          <div className="notice undo wrap" role="alert">
             <span>{adminNotice}</span>
             <button type="button" className="sub-btn" onClick={() => setAdminNotice("")}>닫기</button>
+            {tableProblem && <ContactHelp place="교과과정표" problem={tableProblem} />}
           </div>
         )}
         {adminOpen && (

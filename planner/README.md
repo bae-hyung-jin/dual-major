@@ -57,6 +57,10 @@ npm run dev
 - 저장된 내 정보: 파일로 저장하고 되살리기, 캐시 지우기(성적만 또는 모두). 다른 화면의 맨 아래 "캐시 지우기"를 눌러도 여기로 옴
 - 돌아가기 버튼과 브라우저 뒤로 가기
 
+**문의하기**
+- 모든 화면의 맨 아래와, 가져오기가 안 됐다는 안내 옆에서 구글 폼을 새 탭으로 엶. 화면 이름과 문제를 복사하는 버튼도 있고, 학생이 넣은 내용은 복사되지 않음
+- 폼 주소는 `src/data/contact.js`에 있고, 비우면 문의하기가 모두 숨음
+
 **시뮬레이터**
 - 예상 성적을 넣은 이번 학기 평균과 전체 평균, 재수강했을 때의 평점. 결과는 화면 위에 붙어 있고, 예상 성적은 한꺼번에도 고를 수 있음
 - 목표 평점에 필요한 평균, 상대평가 A 최대 인원
@@ -184,6 +188,7 @@ src/
   App.jsx               화면 이동, 과목·설정 보관과 저장
   data/
     constants.js        평점표, 영역, 필요 학점 처음 값, 포털 코드
+    contact.js          문의하기가 여는 구글 폼 주소
     guide.json          안내서에서 읽은 학과별 학점과 교양필수 (guide.js가 풀어 줌)
     presets.js          학과 홈페이지에서 옮긴 교과과정표
   bookmarklet/
@@ -204,6 +209,7 @@ src/
     pages.js            화면과 하위 메뉴 목록
     extra.js            비교과와 CUKI 마일리지
     ready.js            앱에 든 교과과정표를 바로 보여 주기
+    contact.js          문의 주소 확인, 문의에 붙여 넣을 글
     jump.js             화면 안의 자리로 바로 가기
     view.js             접어 둔 목록, 교과과정표에서 볼 과목
     nowSemester.js      오늘 날짜로 학기 짐작
@@ -218,6 +224,9 @@ src/
     SimulatorPage       시뮬레이터 (TargetGpa, CutCalculator)
     SettingsPage        설정 (DepartmentPanel, SettingsForm, PdfPanel, BackupPanel, ClearPanel)
     Nav                 2뎁스 메뉴
+    StepBar             모든 화면 위의 진행 단계와 다음에 할 일
+    ClearFooter         모든 화면 아래의 문의하기, 관리자 로그인, 캐시 지우기
+    ContactHelp         안 됐다는 안내 옆의 문의하기와 오류 내용 복사
     Fold                누르면 접히는 제목과 목록
     AddBox, MethodTabs  "넣기" 상자와 넣는 방법 고르기. 성적과 교과과정표가 같이 씀
     DepartmentPanel     내 학과 고르기 (앱에 든 안내서) → RequirementPicker
