@@ -1,4 +1,4 @@
-// 두 북마크(collect.js, curriculum.js)가 같이 쓰는 코드. 북마크를 만들 때 "__SHARED__" 자리에 들어감.
+// 북마크들(collect.js, curriculum.js, extra.js)이 같이 쓰는 코드. 북마크를 만들 때 "__SHARED__" 자리에 들어감.
 // 그 자리에는 앱 주소 appUrl이 있음. 여기도 주석은 한 줄을 통째로 써야 함
 /* oxlint-disable no-unused-vars */
 
@@ -42,7 +42,8 @@ const show = (text, buttons = []) => {
 
 // ---------- 학점계산기로 보내기 ----------
 
-// summary = 상자에 보여 줄 글, message = 학점계산기에 보낼 것, copyText = 자동으로 못 보낼 때 복사할 글
+// summary = 상자에 보여 줄 글, message = 학점계산기에 보낼 것, copyText = 자동으로 못 보낼 때 복사할 글.
+// copyText가 없으면 summary에 적힌 숫자를 사람이 직접 옮겨 적음
 const sendToApp = ({ summary, hash, message, copyText }) => {
   const copy = async () => {
     try {
@@ -53,9 +54,11 @@ const sendToApp = ({ summary, hash, message, copyText }) => {
     }
   };
 
+  const copyButton = copyText ? [["복사하기", copy]] : [];
+
   // 학점계산기를 HTML 파일로 열어서 쓰면 주소가 없어서 보낼 수 없음 → 복사로 옮김
   if (!appUrl) {
-    show(summary, [["복사하기", copy]]);
+    show(summary, copyButton);
     return;
   }
 
@@ -63,14 +66,15 @@ const sendToApp = ({ summary, hash, message, copyText }) => {
   const send = () => {
     const app = window.open(appUrl + hash, "_blank");
     if (!app) {
-      show(`${summary}\n아래 버튼을 누르면 학점계산기가 열려요.`, [["학점계산기로 보내기", send], ["복사하기", copy]]);
+      show(`${summary}\n아래 버튼을 누르면 학점계산기가 열려요.`, [["학점계산기로 보내기", send], ...copyButton]);
       return;
     }
 
     show(`${summary}\n학점계산기를 열고 있어요.`);
     const timer = setTimeout(() => {
       window.removeEventListener("message", onMessage);
-      show(`${summary}\n학점계산기와 연결되지 않았어요. 복사해서 붙여 넣어 주세요.`, [["복사하기", copy]]);
+      const next = copyText ? "복사해서 붙여 넣어 주세요." : "위 숫자를 학점계산기에 직접 넣어 주세요.";
+      show(`${summary}\n학점계산기와 연결되지 않았어요. ${next}`, copyButton);
     }, 15000);
 
     // 새 탭이 "준비됐어요"라고 하면 그때 보냄.

@@ -1,5 +1,6 @@
 import { GRADUATION_GPA } from "../data/constants";
 import { getGpa } from "../lib/calc";
+import { getExtraRows } from "../lib/extra";
 import AreaProgress from "./AreaProgress";
 import ExtraPanel from "./ExtraPanel";
 import GeneralLeft from "./GeneralLeft";
@@ -9,13 +10,30 @@ import GraduationPlan from "./GraduationPlan";
 const formatGpa = (courses) => getGpa(courses).average?.toFixed(2) ?? "-";
 
 // 메인: 할 일 두 가지(내 학과, 내 성적)가 남았으면 그것부터, 하나라도 넣었으면 졸업까지 남은 학점을 한 화면에 모아 보여 줌
-function HomePage({ courses, settings, hasCurriculum, extra, setExtra, view, setView, onMove }) {
+function HomePage({
+  courses, settings, hasCurriculum, extra, setExtra, received, receiveCount, onImportDone, view, setView, onMove,
+}) {
   const { guide, geRequired } = settings;
   const isDouble = settings.majorType === "double";
   const hasCourses = courses.length > 0;
   const { average } = getGpa(courses);
   const byArea = (area) => courses.filter((c) => c.area === area);
   const majorText = guide && `${guide.year}년 입학, ${guide.major}${isDouble && guide.second ? ` + ${guide.second}` : ""}`;
+
+  // 비교과: 학과와 성적이 없어도, 가져왔거나 넣은 것이 있으면 보여 줌
+  const extraSection = (
+    <>
+      <h2 className="section-title" id="extra">비교과와 CUKI 마일리지</h2>
+      <ExtraPanel
+        key={receiveCount} // 북마크로 새로 받으면 처음부터 다시 그림
+        extra={extra}
+        setExtra={setExtra}
+        received={received}
+        onImportDone={onImportDone}
+      />
+    </>
+  );
+  const hasExtra = received !== undefined || getExtraRows(extra).some((row) => row.done > 0);
 
   return (
     <>
@@ -53,6 +71,7 @@ function HomePage({ courses, settings, hasCurriculum, extra, setExtra, view, set
         </section>
       )}
 
+      {!guide && !hasCourses && hasExtra && extraSection}
       {(guide || hasCourses) && (
         <>
           <GraduationPlan courses={courses} settings={settings} />
@@ -75,8 +94,7 @@ function HomePage({ courses, settings, hasCurriculum, extra, setExtra, view, set
               )}
             </>
           )}
-          <h2 className="section-title" id="extra">비교과와 CUKI 마일리지</h2>
-          <ExtraPanel extra={extra} setExtra={setExtra} />
+          {extraSection}
           {hasCourses && (
             <>
               <h2 className="section-title" id="gpa">평균 평점</h2>

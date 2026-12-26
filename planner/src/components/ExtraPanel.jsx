@@ -1,14 +1,60 @@
+import { useEffect, useRef, useState } from "react";
 import { getPercent } from "../lib/calc";
+import { isPhone } from "../lib/device";
 import { getExtraRows } from "../lib/extra";
+import ExtraGuide from "./ExtraGuide";
+import ExtraImport from "./ExtraImport";
+import MethodTabs from "./MethodTabs";
 import NumberField from "./NumberField";
 
-// 비교과 영역과 CUKI 마일리지: 지금까지 한 만큼을 넣으면 남은 만큼을 보여 줌
-function ExtraPanel({ extra, setExtra }) {
+// 비교과 영역과 CUKI 마일리지: 지금까지 한 만큼을 넣으면 남은 만큼을 보여 줌.
+// received = 북마크가 보낸 것(연결이 끊겼으면 null, 없으면 undefined)
+function ExtraPanel({ extra, setExtra, received, onImportDone }) {
+  const [message, setMessage] = useState("");
+  const top = useRef(null);
+  const isReceived = received !== undefined;
   const rows = getExtraRows(extra);
   const change = (name, part) => setExtra({ ...extra, [name]: { ...extra[name], ...part } });
 
+  // 북마크로 받았으면 확인할 것이 보이게 이 자리로 내려옴
+  useEffect(() => {
+    if (isReceived) top.current?.scrollIntoView?.({ block: "center" });
+  }, [isReceived]);
+
+  const addReceived = (items) => {
+    setExtra({ ...extra, ...Object.fromEntries(items.map(({ name, required, done }) => [name, { required, done }])) });
+    setMessage("학교에서 가져온 숫자로 바꿨어요.");
+    onImportDone();
+  };
+
+  const form = (
+    <div className="settings">
+      <fieldset>
+        <legend>지금까지 한 만큼</legend>
+        <div className="field-grid">
+          {rows.map(({ name, unit, done }) => (
+            <NumberField key={name} label={`${name} (${unit})`} value={done} onChange={(value) => change(name, { done: value })} />
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>졸업 기준</legend>
+        <div className="field-grid">
+          {rows.map(({ name, unit, required }) => (
+            <NumberField key={name} label={`${name} 기준 (${unit})`} value={required} onChange={(value) => change(name, { required: value })} />
+          ))}
+        </div>
+      </fieldset>
+      <p className="hint">기준은 학교 SEMS+의 비교과 졸업인증 화면(2026년 12월)과 같아요. 내 화면에 적힌 기준이 다르면 여기서 고쳐 주세요.</p>
+    </div>
+  );
+
   return (
     <>
+      <div ref={top}>
+        {isReceived && <ExtraImport received={received} onAdd={addReceived} onDone={onImportDone} />}
+        {message && <p className="notice plain" role="status">{message}</p>}
+      </div>
       <div className="area">
         {rows.map(({ name, unit, required, done, left }) => (
           <div key={name} className="area-row">
@@ -24,27 +70,16 @@ function ExtraPanel({ extra, setExtra }) {
           </div>
         ))}
       </div>
-      <details className="import">
+      <details className="import" open={received === null}>
         <summary>한 만큼 넣기</summary>
-        <div className="settings">
-          <fieldset>
-            <legend>지금까지 한 만큼</legend>
-            <div className="field-grid">
-              {rows.map(({ name, unit, done }) => (
-                <NumberField key={name} label={`${name} (${unit})`} value={done} onChange={(value) => change(name, { done: value })} />
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>졸업 기준</legend>
-            <div className="field-grid">
-              {rows.map(({ name, unit, required }) => (
-                <NumberField key={name} label={`${name} 기준 (${unit})`} value={required} onChange={(value) => change(name, { required: value })} />
-              ))}
-            </div>
-          </fieldset>
-          <p className="hint">기준은 입학 연도나 학과에 따라 다를 수 있어요. 학교에서 확인하고, 다르면 여기서 고쳐 주세요.</p>
-        </div>
+        <MethodTabs
+          label="비교과 넣는 방법"
+          start={received === null || isPhone() ? "form" : "school"}
+          methods={[
+            { id: "school", name: "학교에서 가져오기 (PC)", content: <ExtraGuide /> },
+            { id: "form", name: "직접 입력", content: form },
+          ]}
+        />
       </details>
     </>
   );
