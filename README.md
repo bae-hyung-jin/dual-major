@@ -50,3 +50,29 @@ React 19, Vite 8, JavaScript, CSS, Vercel
 - [공부 노트](docs/study/README.md): 코드를 파일과 기능별로 설명
 - [퀴즈방](docs/quiz/README.md): 공부 노트와 짝이 맞는 문제
 - 진행 기록: [12-12](docs/2026-12-12-progress.md), [12-13](docs/2026-12-13-progress.md), [12-15](docs/2026-12-15-progress.md), [12-23](docs/2026-12-23-progress.md)
+
+## 브랜치 정리 (2026-12-26)
+
+작업용 브랜치 15개를 지우고 `main`만 남겼어요.
+
+- **왜 지웠나:** 15개 모두 PR로 `main`에 합쳐져서, 더 쓰지 않는 브랜치였어요. 이제 `main`만 보면 돼요.
+- **바뀐 점:** 브랜치 목록만 짧아졌어요. 코드와 두 사이트(원본, 완성본)는 그대로예요.
+- **되살리기:** 필요하면 아래 PR 화면에서 "Restore branch"를 눌러요.
+
+| PR | 지운 브랜치 | 들어온 내용 |
+|---|---|---|
+| [#1](https://github.com/bae-hyung-jin/dual-major/pull/1) | `add-planner` | 완성본(`planner`)과 새 안내서 확인 Actions |
+| [#3](https://github.com/bae-hyung-jin/dual-major/pull/3) | `guide-from-january` | 새 안내서 확인을 1월과 7월부터 시작 |
+| [#4](https://github.com/bae-hyung-jin/dual-major/pull/4) | `guide-20262` | 2026년 2학기 안내서 기준으로 바꾸기 |
+| [#5](https://github.com/bae-hyung-jin/dual-major/pull/5) | `back-to-main` | 다음 단계 버튼과 돌아가기 |
+| [#6](https://github.com/bae-hyung-jin/dual-major/pull/6) | `curriculum-by-major` | 교과과정표를 설정의 전공에 맞추기, 캐시 지우기 |
+| [#7](https://github.com/bae-hyung-jin/dual-major/pull/7) | `curriculum-2026` | 교과과정표 가져오기 북마크와 2026년 과목표 |
+| [#8](https://github.com/bae-hyung-jin/dual-major/pull/8) | `ux-cleanup` | 겹치는 화면을 합치고 쓰기 쉽게 정리 |
+| [#9](https://github.com/bae-hyung-jin/dual-major/pull/9) | `curriculum-edit` | 교과과정표 과목 수정과 대치과목 |
+| [#10](https://github.com/bae-hyung-jin/dual-major/pull/10) | `hover-hide` | 2뎁스 메뉴, 마우스 올리기, 목록 접기 |
+| [#11](https://github.com/bae-hyung-jin/dual-major/pull/11) | `extra-curricular` | 비교과와 CUKI 마일리지, 하위 메뉴 고침 |
+| [#12](https://github.com/bae-hyung-jin/dual-major/pull/12) | `extra-import` | 비교과 가져오기 북마크, 교과과정표 바로 보이기 |
+| [#13](https://github.com/bae-hyung-jin/dual-major/pull/13) | `same-tab` | 북마크가 쓰던 탭으로 돌아오기 |
+| [#14](https://github.com/bae-hyung-jin/dual-major/pull/14) | `one-bookmark` | 북마크 하나로 성적, 교과과정표, 비교과 가져오기 |
+| [#15](https://github.com/bae-hyung-jin/dual-major/pull/15) | `paste` | 학교 화면 붙여 넣기, 내 PC에서 로그인만 하고 가져오기 |
+| [#16](https://github.com/bae-hyung-jin/dual-major/pull/16) | `claude/curriculum-2022-multimedia` | 2022년 멀티미디어 교과과정표를 학교 표로 바꾸기 |
