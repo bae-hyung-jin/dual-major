@@ -45,8 +45,7 @@ function BackupPanel({ data, onRestore }) {
   };
 
   return (
-    <div className="panel">
-      <p>과목과 설정은 이 브라우저에만 있어요. 가끔 파일로 저장해 두면 안전해요.</p>
+    <div>
       <div className="button-row">
         <button type="button" className="main-btn" onClick={handleSave}>파일로 저장</button>
         {/* 파일 고르는 칸은 모양을 바꾸기 어려워서, label을 버튼처럼 꾸미고 input은 숨김 */}

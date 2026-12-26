@@ -5,6 +5,8 @@
   --soft: #f5f5f5;
   --warn: #a15c00;
   --danger: #c9353a;
+  --accent: #2457d6; /* 누를 것과 채워진 만큼에만 쓰는 색 */
+  --accent-soft: #e8eefc;
 
   font: 16px/1.5 "Presentation", system-ui, sans-serif;
   color: var(--text);

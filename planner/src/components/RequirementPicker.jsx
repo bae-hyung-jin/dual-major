@@ -139,7 +139,7 @@ function RequirementPicker({ guide, from, intro, settings, onApply, onCancel }) 
       )}
       <div className="button-row">
         <button type="button" className="main-btn" disabled={!isReady} onClick={handleApply}>
-          {changed === 0 && isSamePick && generalChanges.length === 0 ? "확인했어요" : "졸업 요건에 넣기"}
+          {changed === 0 && isSamePick && generalChanges.length === 0 ? "확인했어요" : "저장하기"}
         </button>
         {onCancel && <button type="button" className="sub-btn" onClick={onCancel}>취소</button>}
       </div>

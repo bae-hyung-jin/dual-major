@@ -53,7 +53,7 @@ function ImportPreview({ result, majorType, onApply, onCancel }) {
   );
 
   return (
-    <div className="panel">
+    <div>
       <p className="answer">포털에서 {courses.length}과목을 가져왔어요.</p>
       {failed.length > 0 && (
         <p className="error">읽지 못한 학기가 있어요: {failed.join(", ")}. 넣은 뒤에 북마크를 다시 누르면 빠진 학기만 더해져요.</p>

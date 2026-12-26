@@ -4,6 +4,7 @@ import { findOldRetakes, mergeCourses } from "../lib/course";
 import { fillGeAreas } from "../lib/general";
 import { getNowSemester } from "../lib/nowSemester";
 import { getNextStep } from "../lib/pages";
+import AddBox from "./AddBox";
 import CourseForm from "./CourseForm";
 import GpaSummary from "./GpaSummary";
 import ImportPanel from "./ImportPanel";
@@ -11,12 +12,17 @@ import SemesterTable from "./SemesterTable";
 
 const EMPTY_COURSE = { ...getNowSemester(), name: "", credit: "", grade: "", area: "주전공", geArea: "" };
 
+// 성적: 넣는 방법은 "성적 넣기" 상자 하나에 모여 있고, 그 아래에 합계와 학기별 성적이 나옴
 function GradesPage({
   courses, setCourses, majorType, hasGuide, generalList, received, receiveCount, onImportDone, onMove,
 }) {
+  const [isOpen, setIsOpen] = useState(courses.length === 0);
+  const [message, setMessage] = useState(""); // 방금 가져온 결과
   const [deleted, setDeleted] = useState(null); // 방금 지운 과목. { course, index }
   const oldRetakes = findOldRetakes(courses);
   const next = getNextStep("grades", hasGuide, courses.length);
+  // 과목이 없거나 북마크로 성적이 도착했으면 접을 수 없게 펼쳐 둠
+  const mustOpen = courses.length === 0 || received !== undefined;
 
   const updateCourse = (course) => setCourses(courses.map((c) => (c.id === course.id ? course : c)));
 
@@ -39,33 +45,47 @@ function GradesPage({
 
   return (
     <>
-      {next && (
-        <div className="notice undo plain">
-          <span>{courses.length}과목이 들어 있어요.</span>
-          <button type="button" className="main-btn" onClick={() => onMove(next.page)}>{next.label}</button>
+      {(message || next) && (
+        <div className="notice undo plain" role="status">
+          <span>{message || `${courses.length}과목이 들어 있어요.`}</span>
+          {next && <button type="button" className="main-btn" onClick={() => onMove(next.page)}>{next.label}</button>}
         </div>
       )}
-      <h2 className="section-title">포털에서 가져오기</h2>
-      <ImportPanel
-        // 성적이 도착하면 key가 바뀌어서, 받은 성적으로 처음부터 다시 그려짐
-        key={receiveCount}
-        courses={courses}
-        majorType={majorType}
-        received={received}
-        onApply={(incoming) => {
-          setCourses(fillGeAreas(mergeCourses(courses, incoming), generalList));
-          window.scrollTo(0, 0); // 긴 미리보기 끝에서 눌러도 맨 위의 "다음" 버튼이 보이게
-        }}
-        onDone={onImportDone}
-      />
 
-      <h2 className="section-title">직접 추가</h2>
-      <CourseForm
-        initial={EMPTY_COURSE}
-        submitLabel="추가"
-        majorType={majorType}
-        onSubmit={(course) => setCourses([...courses, course])}
-      />
+      <AddBox
+        title="성적 넣기"
+        moreTitle="성적 더 넣기"
+        isOpen={isOpen || mustOpen}
+        onToggle={mustOpen ? null : () => setIsOpen(!isOpen)}
+      >
+        <ImportPanel
+          // 성적이 도착하면 key가 바뀌어서, 받은 성적으로 처음부터 다시 그려짐
+          key={receiveCount}
+          courses={courses}
+          majorType={majorType}
+          received={received}
+          onApply={(incoming) => {
+            setCourses(fillGeAreas(mergeCourses(courses, incoming), generalList));
+            setIsOpen(false); // 다 넣었으니 접어서 결과가 바로 보이게
+            window.scrollTo(0, 0); // 긴 미리보기 끝에서 눌러도 맨 위의 "다음" 버튼이 보이게
+          }}
+          onDone={(text) => {
+            setMessage(text);
+            onImportDone();
+          }}
+        >
+          <CourseForm
+            initial={EMPTY_COURSE}
+            submitLabel="추가"
+            majorType={majorType}
+            onSubmit={(course) => {
+              setCourses([...courses, course]);
+              setMessage("");
+              setIsOpen(true); // 이어서 넣을 수 있게 펼쳐 둠
+            }}
+          />
+        </ImportPanel>
+      </AddBox>
 
       {deleted && (
         <div className="notice undo" role="status">
@@ -86,7 +106,6 @@ function GradesPage({
       {courses.length > 0 && (
         <>
           <GpaSummary courses={courses} />
-          <h2 className="section-title">학기별 성적</h2>
           {groupBySemester(courses).map((group) => (
             <SemesterTable
               key={group.key}

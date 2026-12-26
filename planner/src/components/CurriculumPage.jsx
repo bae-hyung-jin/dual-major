@@ -1,13 +1,12 @@
+import { useState } from "react";
 import { getItemStatus, splitByMajor } from "../lib/curriculum";
-import CurriculumForm from "./CurriculumForm";
-import CurriculumImport from "./CurriculumImport";
+import AddBox from "./AddBox";
+import CurriculumAdd from "./CurriculumAdd";
 import CurriculumList from "./CurriculumList";
-import CurriculumPaste from "./CurriculumPaste";
 import CurriculumSummary from "./CurriculumSummary";
 import MajorCurriculum from "./MajorCurriculum";
-import PdfPanel from "./PdfPanel";
 
-// 교과과정표: 설정에서 고른 학과마다 학년·학기별 과목과, 그중 내가 들은 과목 표시
+// 교과과정표: 과목 넣는 방법은 상자 하나에 모여 있고, 그 아래에 남은 전공과 학과별 과목이 나옴
 function CurriculumPage({
   courses, items, setItems, onAddItems, settings, onApplyGuide, onMove, received, receiveCount, onImportDone,
 }) {
@@ -16,6 +15,20 @@ function CurriculumPage({
   const { sections, others, hidden } = splitByMajor(withStatus, settings);
   const shown = withStatus.filter((i) => !hidden.includes(i));
   const hiddenMajors = [...new Set(hidden.map((i) => i.major))].join(", ");
+  const emptyCount = sections.filter((s) => s.items.length === 0).length;
+
+  const [isOpen, setIsOpen] = useState(shown.length === 0);
+  const [message, setMessage] = useState(""); // 방금 넣은 결과
+  // 과목이 없거나 북마크로 표가 도착했으면 접을 수 없게 펼쳐 둠
+  const mustOpen = shown.length === 0 || received !== undefined;
+
+  const addTable = (incoming, text) => {
+    onAddItems(incoming);
+    setMessage(text);
+    // 아직 과목이 없는 학과가 더 있으면 이어서 넣을 수 있게 펼쳐 둠
+    setIsOpen(emptyCount > 1);
+    window.scrollTo(0, 0);
+  };
 
   const deleteItems = (targets) => {
     const ids = new Set(targets.map((i) => i.id));
@@ -24,33 +37,53 @@ function CurriculumPage({
 
   return (
     <>
-      <h2 className="section-title">내 교과과정표</h2>
-      <CurriculumImport
-        // 표가 도착하면 key가 바뀌어서, 받은 표로 처음부터 다시 그려짐
-        key={receiveCount}
-        settings={settings}
-        received={received}
-        onAdd={onAddItems}
-        onDone={onImportDone}
-      />
+      {message && <p className="notice plain" role="status">{message}</p>}
       {sections.length === 0 && (
         <div className="notice undo plain">
-          <span>설정에서 학과를 고르면 그 학과에 맞춰 보여 줘요.</span>
+          <span>학과를 고르면 그 학과에 맞춰 보여 줘요.</span>
           <button type="button" className="main-btn" onClick={() => onMove("settings")}>학과 고르기</button>
         </div>
       )}
-      {shown.length > 0 && <CurriculumSummary items={shown} courses={courses} settings={settings} />}
-      {sections.map(({ area, name, items: list }) => (
-        <MajorCurriculum
-          key={area}
-          area={area}
-          name={name}
-          year={settings.guide.year}
-          items={list}
-          onAdd={onAddItems}
-          onDelete={deleteItems}
+
+      <AddBox
+        title="과목 넣기"
+        moreTitle="과목 더 넣기"
+        isOpen={isOpen || mustOpen}
+        onToggle={mustOpen ? null : () => setIsOpen(!isOpen)}
+      >
+        <CurriculumAdd
+          // 표가 도착하면 key가 바뀌어서, 받은 표로 처음부터 다시 그려짐
+          key={receiveCount}
+          settings={settings}
+          sections={sections}
+          received={received}
+          onAddTable={addTable}
+          onAddOne={(item) => {
+            onAddItems([item]);
+            setIsOpen(true);
+          }}
+          onApplyGuide={onApplyGuide}
+          onImportDone={(text) => {
+            if (text) setMessage(text);
+            onImportDone();
+          }}
         />
-      ))}
+      </AddBox>
+
+      {shown.length > 0 && (
+        <>
+          <CurriculumSummary items={shown} courses={courses} settings={settings} />
+          {sections.map(({ area, name, items: list }) => (
+            <MajorCurriculum
+              key={area}
+              area={area}
+              name={name}
+              items={list}
+              onDelete={deleteItems}
+            />
+          ))}
+        </>
+      )}
       {others.length > 0 && (
         <section>
           {sections.length > 0 && <h3 className="major-title">그 밖의 과목</h3>}
@@ -66,11 +99,6 @@ function CurriculumPage({
           <button type="button" className="delete-btn" onClick={() => deleteItems(hidden)}>숨긴 과목 지우기</button>
         </div>
       )}
-
-      <h2 className="section-title">PDF로 넣기</h2>
-      <PdfPanel settings={settings} onApplyGuide={onApplyGuide} onAddItems={onAddItems} />
-      <CurriculumPaste settings={settings} onAdd={onAddItems} />
-      <CurriculumForm onAdd={(item) => onAddItems([item])} />
     </>
   );
 }
