@@ -244,7 +244,22 @@ test("시트에서 복사한 표 읽기: 제목 줄 순서, 빈 줄, 못 읽는 
   assert.deepEqual(items.map(({ id: _id, ...rest }) => rest), [{ grade: "3", term: "10", kind: "전필", code: "U1", name: "웹제작", credit: 3, major: "" }]);
   assert.deepEqual(skipped, ["앱제작"]);
   assert.equal(parseCurriculumText("2,2학기,전선,알고리즘,3", true).items[0].kind, "복선");
-  assert.deepEqual(parseCurriculumText("아무 말", false), { items: [], skipped: [] });
+  assert.deepEqual(parseCurriculumText("아무 말", false), { items: [], skipped: [], tables: 0 });
+});
+
+test("학과 홈페이지에서 복사한 표 읽기: 띄어 쓴 제목, 표 설명 글, 표가 둘일 때", () => {
+  const head = "학년\t학기\t이수 구분\t교과목 번호\t교과 구분\t교과목명\t학점\t강의\t실습 실기";
+  const text = [
+    "2026년", "검색", "교과과목 학년,학기,이수구분,교과목번호,교과목명,학점,강의,실습실기를 나타내는 테이블입니다.", head,
+    "2\t1학기\t전공필수\tU755328\t\t모션그래픽스Ⅰ\t2\t1\t2", "2\t2학기\t전공선택\t757004\t\tＪａｖａＳｃｒｉｐｔ\t2\t1\t2",
+    "※ 교과과정 수정 요청: [전공] 학사지원팀, [교양] 휴머니티교양대학, [대학원] 대학원",
+  ].join("\n");
+  const { items, skipped, tables } = parseCurriculumText(text, false);
+  assert.deepEqual(items.map((i) => [i.grade, i.term, i.kind, i.code, i.name, i.credit]), [
+    ["2", "10", "전필", "U755328", "모션그래픽스Ⅰ", 2], ["2", "20", "전선", "757004", "ＪａｖａＳｃｒｉｐｔ", 2],
+  ]);
+  assert.deepEqual([skipped, tables], [[], 1]);
+  assert.equal(parseCurriculumText(`${text}\n${text}`, true).tables, 2);
 });
 
 test("교과과정표: 이수 상태와 묶기, 두 번 넣어도 안 겹치기", () => {
@@ -394,6 +409,12 @@ test("앱에 든 교과과정표는 학과와 입학 연도가 맞을 때만", (
   assert.equal(findCurriculum(MULTIMEDIA_MAJOR, "2022").items.length, 13);
   assert.equal(findCurriculum(MULTIMEDIA_MAJOR, "2024"), null);
   assert.equal(findCurriculum("미디어콘텐츠학부 영상미디어전공", "2022"), null);
+  const count = (major) => findCurriculum(major, "2026").items.length;
+  assert.deepEqual(["미디어콘텐츠학부", MULTIMEDIA_MAJOR, "미디어콘텐츠학부 영상미디어전공"].map(count), [23, 34, 33]);
+  for (const { items } of ["미디어콘텐츠학부", MULTIMEDIA_MAJOR, "미디어콘텐츠학부 영상미디어전공"].map((m) => findCurriculum(m, "2026"))) {
+    assert.ok(items.every((raw) => makeItem(raw)));
+    assert.equal(new Set(items.map((i) => i.code)).size, items.length);
+  }
 });
 
 test("학과 홈페이지 주소: 2026년 학과는 모두 있고, 이름이 비슷한 다른 학과로 안 감", () => {
