@@ -10,7 +10,7 @@ import MajorCurriculum from "./MajorCurriculum";
 // 교과과정표: 과목 넣는 방법은 상자 하나에 모여 있고, 그 아래에 남은 전공과 학과별 과목이 나옴
 function CurriculumPage({
   courses, items, setItems, onAddItems, settings, onApplyGuide, onMove, received, receiveCount, onImportDone,
-  view, setView,
+  loadingMajors = [], onAutoFetch, view, setView,
 }) {
   // 과목마다 이수 상태를 한 번만 계산해서 아래에서 같이 씀
   const withStatus = items.map((item) => ({ ...item, status: getItemStatus(item, courses) }));
@@ -71,6 +71,8 @@ function CurriculumPage({
           settings={settings}
           sections={sections}
           received={received}
+          loadingMajors={loadingMajors}
+          onAutoFetch={onAutoFetch}
           onAddTable={addTable}
           onAddOne={(item) => {
             onAddItems([item]);
@@ -105,6 +107,8 @@ function CurriculumPage({
                 name={name}
                 items={list}
                 year={settings.guide.year}
+                isLoading={loadingMajors.includes(name)}
+                onAutoFetch={onAutoFetch ? () => onAutoFetch(area, name) : null}
                 onOpenAdd={() => {
                   setIsOpen(true);
                   jumpTo("add");

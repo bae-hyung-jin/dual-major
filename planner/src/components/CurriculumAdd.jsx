@@ -11,7 +11,9 @@ import SchoolLink from "./SchoolLink";
 
 // 교과과정표에 과목 넣기. 위에는 내 학과(앱에 든 과목표, 학과 페이지), 아래에는 넣는 방법 네 가지.
 // received = 북마크가 보낸 것(연결이 끊겼으면 null, 없으면 undefined)
-function CurriculumAdd({ settings, sections, received, onAddTable, onAddOne, onApplyGuide, onImportDone }) {
+function CurriculumAdd({
+  settings, sections, received, loadingMajors = [], onAutoFetch, onAddTable, onAddOne, onApplyGuide, onImportDone,
+}) {
   // 북마크로 표가 도착했으면 다른 방법은 치우고 확인할 것만 보여 줌
   if (received) {
     return <CurriculumImport settings={settings} received={received} onAdd={onAddTable} onDone={onImportDone} />;
@@ -50,13 +52,21 @@ function CurriculumAdd({ settings, sections, received, onAddTable, onAddOne, onA
           {sections.map(({ area, name, items }) => {
             const ready = items.length === 0 ? findCurriculum(name, settings.guide.year) : null; // 앱에 들어 있는 표
             const page = getCurriculumPage(name);
+            const isLoading = loadingMajors.includes(name);
             return (
               <li key={area}>
                 <div>
                   <strong>{area}: {name}</strong>
                   <span>
                     {items.length > 0 && `${items.length}과목이 들어 있어요.`}
-                    {items.length === 0 && (ready ? ready.note : "이 학과의 과목은 아직 앱에 없어요. 아래 방법으로 넣어 주세요.")}
+                    {items.length === 0 &&
+                      (isLoading
+                        ? "학교 홈페이지에서 교과과정표를 자동으로 가져오고 있어요..."
+                        : ready
+                          ? ready.note
+                          : page
+                            ? "자동으로 가져오거나 아래 방법으로 넣을 수 있어요."
+                            : "이 학과는 홈페이지 주소가 등록돼 있지 않아서 아래 방법으로 넣어 주세요.")}
                   </span>
                 </div>
                 <div className="button-row">
@@ -72,6 +82,16 @@ function CurriculumAdd({ settings, sections, received, onAddTable, onAddOne, onA
                       }
                     >
                       {ready.label} 넣기
+                    </button>
+                  )}
+                  {!ready && page && onAutoFetch && (
+                    <button
+                      type="button"
+                      className="main-btn"
+                      disabled={isLoading}
+                      onClick={() => onAutoFetch(area, name)}
+                    >
+                      {isLoading ? "가져오는 중..." : "자동 가져오기"}
                     </button>
                   )}
                   {page && <SchoolLink className="sub-btn" href={page}>학과 페이지 열기</SchoolLink>}

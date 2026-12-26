@@ -47,7 +47,13 @@ const PAGES = [
   [/^K-culture학부 글로벌한국어전공$/, "kculture/10785"],
 ];
 
+const ALLOWED_PATHS = new Set(PAGES.map(([, slug]) => `/${slug}/subview.do`));
+
 export function getCurriculumPage(department) {
   const found = PAGES.find(([pattern]) => pattern.test(department));
   return found ? `https://www.seowon.ac.kr/${found[1]}/subview.do` : null;
+}
+
+export function isAllowedCurriculumPath(path) {
+  return ALLOWED_PATHS.has(String(path ?? ""));
 }

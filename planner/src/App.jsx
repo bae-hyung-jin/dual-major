@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Nav from "./components/Nav";
 import AdminImport from "./components/AdminImport";
 import ClearFooter from "./components/ClearFooter";
@@ -8,8 +8,10 @@ import GradesPage from "./components/GradesPage";
 import SettingsPage from "./components/SettingsPage";
 import SimulatorPage from "./components/SimulatorPage";
 import CurriculumPage from "./components/CurriculumPage";
+import { getCurriculumPage } from "./data/curriculumPages";
+import { extractAutoItems, fetchCurriculumForMajor } from "./lib/autoCurriculum";
 import { listenForBookmark } from "./lib/bookmarklet";
-import { mergeItems, tagMajor } from "./lib/curriculum";
+import { mergeItems, splitByMajor, tagMajor } from "./lib/curriculum";
 import { fillGeAreas } from "./lib/general";
 import { getPageLabel } from "./lib/pages";
 import { listenForPaste } from "./lib/paste";
@@ -49,6 +51,8 @@ function App() {
   const [pasteError, setPasteError] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminNotice, setAdminNotice] = useState("");
+  const [loadingMajors, setLoadingMajors] = useState([]);
+  const triedMajors = useRef(new Set());
 
   // 비교과는 메인에 있고, 나머지는 화면 이름과 같음
   const moveToImport = useCallback((kind) => move(kind === "extra" ? "home" : kind), [move]);
@@ -100,6 +104,56 @@ function App() {
   // 화면에 보이는 교과과정표: 저장된 과목에, 앱에 표가 있는 학과는 그 표까지
   const { emptied } = view;
   const shownCurriculum = useMemo(() => addReadyItems(curriculum, settings, emptied), [curriculum, settings, emptied]);
+
+  // 학과 홈페이지(/api/curriculum)에서 그 전공·입학 연도의 교과과정표를 자동으로 읽어 옴
+  const loadMajorCurriculum = useCallback(
+    async (area, majorName, year, manual = false) => {
+      if (manual && emptied.includes(majorName)) {
+        setView((prev) => ({ ...prev, emptied: prev.emptied.filter((name) => name !== majorName) }));
+      }
+      setLoadingMajors((list) => (list.includes(majorName) ? list : [...list, majorName]));
+      try {
+        const { payload, error } = await fetchCurriculumForMajor(majorName, year);
+        if (!payload) {
+          if (manual) {
+            setAdminNotice(
+              error === "noTable"
+                ? `${majorName}의 ${year}년 교과과정표를 학교 홈페이지에서 찾지 못했어요.`
+                : `${majorName} 교과과정표를 자동으로 가져오지 못했어요. 학과 페이지 열기나 붙여 넣기를 이용해 주세요.`,
+            );
+          }
+          return;
+        }
+        const { items: autoItems, needsPick } = extractAutoItems(payload, majorName, year, area === "복수전공");
+        if (needsPick) {
+          if (manual || page === "curriculum") receive({ curriculum: payload });
+          return;
+        }
+        if (autoItems.length > 0) {
+          setCurriculum((prev) => mergeItems(prev, autoItems));
+          if (manual) setAdminNotice(`${majorName} (${year}년) 교과과정표 ${autoItems.length}과목을 가져왔어요.`);
+        } else if (manual) {
+          setAdminNotice(`${majorName}의 ${year}년 교과과정표를 찾지 못했어요.`);
+        }
+      } finally {
+        setLoadingMajors((list) => list.filter((name) => name !== majorName));
+      }
+    },
+    [emptied, page, receive, setCurriculum, setView],
+  );
+
+  useEffect(() => {
+    const year = settings.guide?.year;
+    if (!year) return;
+    const { sections } = splitByMajor(shownCurriculum, settings);
+    for (const section of sections) {
+      if (section.items.length > 0 || emptied.includes(section.name) || !getCurriculumPage(section.name)) continue;
+      const key = `${section.area}:${section.name}:${year}`;
+      if (triedMajors.current.has(key)) continue;
+      triedMajors.current.add(key);
+      loadMajorCurriculum(section.area, section.name, year, false);
+    }
+  }, [emptied, loadMajorCurriculum, settings, shownCurriculum]);
 
   // 한 과목만 더하면 보이던 표에 붙이고, 표를 통째로 넣으면 앱의 표 대신 넣은 표를 씀
   const addCurriculumItems = (incoming) =>
@@ -213,6 +267,8 @@ function App() {
             received={received.curriculum}
             receiveCount={receiveCount}
             onImportDone={() => finishImport("curriculum")}
+            loadingMajors={loadingMajors}
+            onAutoFetch={(area, name) => loadMajorCurriculum(area, name, settings.guide?.year, true)}
             view={view}
             setView={setView}
             onMove={move}

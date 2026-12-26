@@ -13,8 +13,8 @@ import {
   editItem, getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText, splitByMajor, tagMajor,
 } from "../src/lib/curriculum.js";
 import { APP_GUIDE } from "../src/data/guide.js";
-import { getCurriculumPage } from "../src/data/curriculumPages.js";
-import { findCurriculum, MULTIMEDIA_MAJOR } from "../src/data/presets.js";
+import { getCurriculumPage, isAllowedCurriculumPath } from "../src/data/curriculumPages.js";
+import { COMPUTER_MAJOR_2022, findCurriculum, MULTIMEDIA_MAJOR } from "../src/data/presets.js";
 import {
   APP_TAB, getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_ORIGIN, SCHOOL_TAB, SEMS_ORIGIN,
 } from "../src/lib/bookmarklet.js";
@@ -27,8 +27,10 @@ import { addReadyItems, findEmptied } from "../src/lib/ready.js";
 import { isFolded, normalizeView, toggleFold } from "../src/lib/view.js";
 import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
 import { POST as adminPost } from "../api/admin.js";
+import { GET as curriculumGet } from "../api/curriculum.js";
 import { describeAdminError, getAdminCurriculumTargets } from "../src/lib/adminClient.js";
 import { SchoolError, isAdminId, lockRsa, readCourses, readExtra, readGrades } from "../src/lib/adminSchool.js";
+import { extractAutoItems, fetchCurriculumForMajor } from "../src/lib/autoCurriculum.js";
 
 const course = (name, credit, grade, area, more) => makeCourse({ name, credit, grade, area, ...more });
 
@@ -593,7 +595,7 @@ test("비교과 북마크가 보낸 것: 아는 항목의 숫자만 씀", () => 
 });
 
 test("앱의 교과과정표 바로 보여 주기: 내 학과와 연도가 맞고, 과목이 없고, 일부러 비우지 않았을 때만", () => {
-  const settings = { majorType: "double", guide: { year: "2022", major: MULTIMEDIA_MAJOR, second: "소프트웨어학부 컴퓨터공학전공" } };
+  const settings = { majorType: "double", guide: { year: "2022", major: MULTIMEDIA_MAJOR, second: "건축학과" } };
   const shown = addReadyItems([], settings, []);
   assert.equal(shown.length, TABLE_2022.length);
   assert.ok(shown.every((i) => i.major === MULTIMEDIA_MAJOR));
@@ -603,6 +605,12 @@ test("앱의 교과과정표 바로 보여 주기: 내 학과와 연도가 맞�
   assert.deepEqual(addReadyItems([shown[0]], settings, []), [shown[0]]); // 이미 과목이 있으면 그대로
   assert.deepEqual(findEmptied(shown, [], settings), [MULTIMEDIA_MAJOR]);
   assert.deepEqual(findEmptied(shown, shown.slice(1), settings), []);
+
+  // 주전공(멀티미디어 42)과 복수전공(컴퓨터공학 41) 둘 다 프리셋이 있을 때 합쳐서 83과목(복수전공은 복필·복선으로 변환)
+  const bothReady = { majorType: "double", guide: { year: "2022", major: MULTIMEDIA_MAJOR, second: COMPUTER_MAJOR_2022 } };
+  const bothShown = addReadyItems([], bothReady, []);
+  assert.equal(bothShown.length, 83);
+  assert.ok(bothShown.filter((i) => i.major === COMPUTER_MAJOR_2022).every((i) => i.kind === "복필" || i.kind === "복선"));
 });
 
 test("옛 예시 13과목만 저장돼 있으면 지워서 새 표가 보이게 함", () => {
@@ -856,4 +864,50 @@ test("관리자 포털·SEMS+·교과과정표 읽기 모의 시험", async () =
   const foundCourses = await readCourses("/multimedia/9647/subview.do", "2022", courseSend, 0);
   assert.equal(foundCourses.tables.length, 1);
   assert.match(foundCourses.tables[0].text, /HTML5&CSS3\uff29\uff29|HTML5&CSS3/);
+});
+
+test("2022년 컴퓨터공학 프리셋과 전 학과 자동 교과과정표 가져오기", async () => {
+  const comp = findCurriculum(COMPUTER_MAJOR_2022, "2022");
+  assert.equal(comp.items.length, 41);
+  assert.ok(comp.items.every((raw) => makeItem(raw)));
+  assert.equal(new Set(comp.items.map((i) => i.code)).size, 41);
+
+  assert.equal(isAllowedCurriculumPath("/computer/9992/subview.do"), true);
+  assert.equal(isAllowedCurriculumPath("/koredu/3005/subview.do"), true);
+  assert.equal(isAllowedCurriculumPath("/por/ln"), false);
+
+  const badPath = await curriculumGet(new Request("https://seowon-credit-planner.vercel.app/api/curriculum?path=/por/ln&year=2022"));
+  assert.equal(badPath.status, 400);
+  const badYear = await curriculumGet(new Request("https://seowon-credit-planner.vercel.app/api/curriculum?path=/computer/9992/subview.do&year=1999"));
+  assert.equal(badYear.status, 400);
+
+  const payload = {
+    path: "/multimedia/9647/subview.do",
+    tables: [
+      { title: "멀티미디어학부 교과과정", year: "2022", text: "학년\t학기\t이수구분\t교과목명\t학점\n1\t1\t전선\t공통과목\t3" },
+      { title: "미디어콘텐츠학부(멀티미디어전공) 교과과정", year: "2022", text: "학년\t학기\t이수구분\t교과목명\t학점\n2\t1\t전필\t멀티과목\t3" },
+      { title: "미디어콘텐츠학부(영상미디어전공) 교과과정", year: "2022", text: "학년\t학기\t이수구분\t교과목명\t학점\n2\t1\t전필\t영상과목\t3" },
+    ],
+  };
+  const primary = extractAutoItems(payload, MULTIMEDIA_MAJOR, "2022", false);
+  assert.equal(primary.needsPick, false);
+  assert.deepEqual(primary.items.map((i) => [i.name, i.kind, i.major]), [
+    ["공통과목", "전선", MULTIMEDIA_MAJOR],
+    ["멀티과목", "전필", MULTIMEDIA_MAJOR],
+  ]);
+
+  const doubleVideo = extractAutoItems(payload, "미디어콘텐츠학부 영상미디어전공", "2022", true);
+  assert.deepEqual(doubleVideo.items.map((i) => [i.name, i.kind]), [
+    ["공통과목", "복선"],
+    ["영상과목", "복필"],
+  ]);
+
+  const ambiguous = extractAutoItems(payload, "미디어콘텐츠학부", "2022", false);
+  assert.deepEqual(ambiguous, { items: null, needsPick: true });
+
+  const fetched = await fetchCurriculumForMajor("국어교육과", "2024", async (url) => {
+    assert.equal(url, "/api/curriculum?path=%2Fkoredu%2F3005%2Fsubview.do&year=2024");
+    return { ok: true, json: async () => ({ path: "/koredu/3005/subview.do", tables: [] }) };
+  });
+  assert.equal(fetched.payload.path, "/koredu/3005/subview.do");
 });
