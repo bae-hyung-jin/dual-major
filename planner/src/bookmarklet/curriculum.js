@@ -41,7 +41,7 @@ const importCurriculum = () => {
       type: "seowon-credit:curriculum",
       payload: { app: "seowon-credit-curriculum", version: 1, path: location.pathname, tables },
     },
-    // "표 붙여 넣기" 칸이 읽는 모양. 첫 줄은 사람이 알아보게 적은 것이라 칸이 하나뿐이고, 앱은 건너뜀
+    // "붙여 넣기" 칸이 읽는 모양. 첫 줄은 사람이 알아보게 적은 것이라 칸이 하나뿐이고, 앱은 건너뜀
     copyText: tables.map((t) => `${t.year ? `${t.year}년 ` : ""}${t.title}\n${t.text}`).join("\n\n"),
   });
 };

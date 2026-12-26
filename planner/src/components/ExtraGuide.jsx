@@ -1,4 +1,5 @@
-import { BOOKMARK_NAME, getAppUrl, SEMS_ORIGIN } from "../lib/bookmarklet";
+import { BOOKMARK_NAME, getAppUrl } from "../lib/bookmarklet";
+import { SEMS_URL } from "../lib/extra";
 import BookmarkSetup from "./BookmarkSetup";
 import SchoolLink from "./SchoolLink";
 
@@ -12,7 +13,7 @@ function ExtraGuide() {
       <h3>비교과를 가져올 때</h3>
       <ol>
         <li>
-          <SchoolLink href={`${SEMS_ORIGIN}/client/main/main/main/mainView.do`}>SEMS+</SchoolLink>에 로그인해요.
+          <SchoolLink href={SEMS_URL}>SEMS+</SchoolLink>에 로그인해요.
         </li>
         <li>인증 &gt; 내 인증 현황 &gt; 비교과 졸업인증을 차례로 눌러요.</li>
         <li>북마크바의 &ldquo;{BOOKMARK_NAME}&rdquo;를 눌러요.</li>
