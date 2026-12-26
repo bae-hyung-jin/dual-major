@@ -1,4 +1,4 @@
-// "교과과정표 가져오기" 북마크가 보낸 표를 미리보기에 쓸 모양으로 정리.
+// 북마크가 학과 홈페이지에서 보낸 표를 미리보기에 쓸 모양으로 정리.
 import { getCurriculumPage } from "../data/curriculumPages.js";
 import { getMajors, makeItem, parseCurriculumText } from "./curriculum.js";
 

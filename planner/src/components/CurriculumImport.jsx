@@ -1,6 +1,5 @@
 import { useState } from "react";
-import curriculumSource from "../bookmarklet/curriculum.js?raw";
-import { getAppUrl } from "../lib/bookmarklet";
+import { BOOKMARK_NAME, getAppUrl } from "../lib/bookmarklet";
 import { pickItems, readCurriculumPayload } from "../lib/curriculumImport";
 import BookmarkSetup from "./BookmarkSetup";
 import MajorChoice from "./MajorChoice";
@@ -65,14 +64,14 @@ function CurriculumImport({ settings, received, onAdd, onDone }) {
   return (
     <div className="guide">
       {isEmpty && <p className="error" role="alert">표에서 과목을 읽지 못했어요.</p>}
-      <BookmarkSetup label="교과과정표 가져오기" source={curriculumSource} appUrl={appUrl} />
+      <BookmarkSetup appUrl={appUrl} />
       <h3>교과과정표를 가져올 때</h3>
       <ol>
         <li>
           {settings.guide ? "위의 “학과 페이지 열기”로 내 학과의 교과과정표를 열어요." : "학과 홈페이지에서 교과과정표 페이지를 열어요."}
         </li>
         <li>연도를 고르는 칸이 있으면 내 입학 연도{settings.guide && `(${settings.guide.year}년)`}로 바꾸고 “검색”을 눌러요.</li>
-        <li>북마크바의 “교과과정표 가져오기”를 눌러요.</li>
+        <li>북마크바의 “{BOOKMARK_NAME}”를 눌러요.</li>
         <li>{appUrl ? "이 학점계산기 탭으로 돌아오면 표를 확인하고 넣어요." : "화면에 뜬 상자에서 “복사하기”를 누르고, 위의 “표 붙여 넣기”에 넣어요."}</li>
       </ol>
       <p className="hint">

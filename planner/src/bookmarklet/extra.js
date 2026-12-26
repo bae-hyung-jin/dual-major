@@ -1,20 +1,11 @@
-/* oxlint-disable no-unused-vars, no-unused-expressions */
-// SEMS+의 "비교과 졸업인증" 화면에서 실행되는 "비교과 가져오기" 북마크의 코드.
-// collect.js처럼 글자 그대로 북마크 주소가 됨. 주석은 한 줄을 통째로 써야 함.
+/* oxlint-disable no-undef, no-unused-vars */
+// 북마크를 SEMS+에서 눌렀을 때 비교과를 가져오는 부분. main.js의 "__EXTRA__" 자리에 들어감.
+// 주석은 한 줄을 통째로 써야 함.
 //
 // 하는 일: 사람이 로그인해서 열어 둔 화면에서 비교과 개수와 CUKI 점수만 골라 학점계산기로 보냄.
 // 같은 화면에 있는 이름과 학번은 보내지 않고, 다른 페이지도 부르지 않음.
-((appUrl) => {
-  const SITE = "https://semsplus.seowon.ac.kr";
+const importExtra = () => {
   const AREAS = ["민주시민", "창의인재", "실용인"];
-  const WHERE = "SEMS+에 로그인하고 인증 > 내 인증 현황 > 비교과 졸업인증 화면에서 눌러 주세요.";
-
-  "__SHARED__";
-
-  if (location.origin !== SITE) {
-    show(WHERE);
-    return;
-  }
 
   const main = document.querySelector("main, [role=main]") ?? document.body;
   const text = main.textContent.replace(/\s+/g, " ");
@@ -35,7 +26,7 @@
   }
 
   if (items.length === 0) {
-    show(`이 화면에서 비교과 개수를 찾지 못했어요. ${WHERE}`);
+    show("이 화면에서 비교과 개수를 찾지 못했어요. 로그인하고 인증 > 내 인증 현황 > 비교과 졸업인증 화면에서 눌러 주세요.");
     return;
   }
 
@@ -44,4 +35,4 @@
     hash: "#import-extra",
     message: { type: "seowon-credit:extra", payload: { app: "seowon-credit-extra", version: 1, items } },
   });
-})("__APP_URL__");
+};

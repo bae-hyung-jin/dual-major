@@ -1,4 +1,4 @@
-// 북마크들(collect.js, curriculum.js, extra.js)이 같이 쓰는 코드. 북마크를 만들 때 "__SHARED__" 자리에 들어감.
+// 성적, 교과과정표, 비교과를 가져올 때 같이 쓰는 코드. main.js의 "__SHARED__" 자리에 들어감.
 // 그 자리에는 앱 주소 appUrl이 있음. 여기도 주석은 한 줄을 통째로 써야 함
 /* oxlint-disable no-unused-vars */
 
