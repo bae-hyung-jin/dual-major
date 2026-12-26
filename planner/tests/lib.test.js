@@ -13,7 +13,8 @@ import {
 import { APP_GUIDE } from "../src/data/guide.js";
 import { getCurriculumPage } from "../src/data/curriculumPages.js";
 import { findCurriculum, MULTIMEDIA_CURRICULUM, MULTIMEDIA_MAJOR } from "../src/data/presets.js";
-import { getAppUrl, listenForGrades, makeBookmarklet, PORTAL_ORIGIN } from "../src/lib/bookmarklet.js";
+import { getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_ORIGIN } from "../src/lib/bookmarklet.js";
+import { pickItems, readCurriculumPayload } from "../src/lib/curriculumImport.js";
 import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
 import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
 import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
@@ -302,15 +303,20 @@ test("수강 중인 과목을 통과로 보기: 이미 이수한 과목의 재�
   assert.equal(getEarnedCredits(assumePassed(list)), 3 + 2 + 3);
 });
 
-const collectSource = readFileSync(new URL("../src/bookmarklet/collect.js", import.meta.url), "utf8");
+const readSource = (name) => readFileSync(new URL(`../src/bookmarklet/${name}.js`, import.meta.url), "utf8");
 
-test("북마크 주소: 주석이 없고 문법이 맞고 앱 주소가 들어감", () => {
-  const url = makeBookmarklet(collectSource, 'https://example.com/a"$&b');
-  assert.ok(url.startsWith("javascript:"));
-  const code = decodeURIComponent(url.slice("javascript:".length));
-  assert.doesNotMatch(code, /^\s*\/\//m);
-  assert.ok(code.endsWith(String.raw`)("https://example.com/a\"$&b");`));
-  new Function(code); // 문법이 틀리면 여기서 에러가 남
+test("북마크 주소: 주석이 없고 문법이 맞고, 같이 쓰는 코드와 앱 주소가 들어감", () => {
+  for (const name of ["collect", "curriculum"]) {
+    const url = makeBookmarklet(readSource(name), readSource("shared"), 'https://example.com/a"$&b');
+    assert.ok(url.startsWith("javascript:"));
+    const code = decodeURIComponent(url.slice("javascript:".length));
+    assert.doesNotMatch(code, /^\s*\/[/*]/m);
+    assert.doesNotMatch(code, /__SHARED__|__APP_URL__/);
+    assert.match(code, /const sendToApp = /);
+    assert.ok(code.endsWith(String.raw`)("https://example.com/a\"$&b");`));
+    new Function(code); // 문법이 틀리면 여기서 에러가 남
+  }
+  assert.doesNotMatch(readSource("curriculum"), /fetch\(|XMLHttpRequest|\.submit\(/); // 학교의 다른 페이지를 부르지 않음
 });
 
 test("앱 주소: 웹이면 # 뒤를 빼고, 파일로 열었으면 빈 글자", () => {
@@ -336,7 +342,7 @@ function fakeWindow(hash, hasOpener = true) {
 test("성적 받기: 나를 연 학교 포털이 보낸 것만 받기", () => {
   const win = fakeWindow("#import");
   const got = [];
-  const stop = listenForGrades(win, (payload) => got.push(payload));
+  const stop = listenForBookmark(win, (kind, payload) => got.push([kind, payload]));
   const good = { origin: PORTAL_ORIGIN, source: win.opener, data: { type: "seowon-credit:grades", payload: 1 } };
   win.emit({ ...good, origin: "https://evil.example" });
   win.emit({ ...good, source: {} });
@@ -344,20 +350,66 @@ test("성적 받기: 나를 연 학교 포털이 보낸 것만 받기", () => {
   win.emit({ ...good, data: null });
   assert.deepEqual(got, []);
   win.emit(good);
-  assert.deepEqual(got, [1]);
+  assert.deepEqual(got, [["grades", 1]]);
   assert.deepEqual(win.sent, [["seowon-credit:ready", PORTAL_ORIGIN], ["seowon-credit:received", PORTAL_ORIGIN]]);
   stop();
   win.emit(good);
   assert.equal(got.length, 1);
+
+  // 교과과정표는 학교 홈페이지에서 온 것만. 성적 자리에 섞이지 않음
+  const page = fakeWindow("#import-curriculum");
+  listenForBookmark(page, (kind, payload) => got.push([kind, payload]));
+  page.emit({ ...good, source: page.opener });
+  const table = { origin: SCHOOL_ORIGIN, source: page.opener, data: { type: "seowon-credit:curriculum", payload: 2 } };
+  page.emit({ ...table, origin: PORTAL_ORIGIN });
+  assert.equal(got.length, 1);
+  page.emit(table);
+  assert.deepEqual(got[1], ["curriculum", 2]);
 });
 
 test("성적 받기: 평소에는 가만히 있고, 연결이 끊겼으면 null", () => {
   const normal = fakeWindow("");
   const got = [];
-  listenForGrades(normal, (payload) => got.push(payload));
+  listenForBookmark(normal, (kind, payload) => got.push([kind, payload]));
   assert.deepEqual([got, normal.sent], [[], []]);
-  listenForGrades(fakeWindow("#import", false), (payload) => got.push(payload));
-  assert.deepEqual(got, [null]);
+  listenForBookmark(fakeWindow("#import", false), (kind, payload) => got.push([kind, payload]));
+  assert.deepEqual(got, [["grades", null]]);
+});
+
+test("북마크가 보낸 교과과정표: 내 학과와 입학 연도의 표만 골라 두기", () => {
+  const head = "학년\t학기\t이수 구분\t교과목 번호\t교과 구분\t교과목명\t학점";
+  const table = (title, year, name) => ({ title, year, text: `${head}\n2\t1학기\t전공필수\tU1\t\t${name}\t3` });
+  const payload = {
+    path: "/multimedia/9647/subview.do",
+    tables: [
+      table("멀티미디어학부 교과과정", "2022", "공통"),
+      table("미디어콘텐츠학부(멀티미디어전공) 교과과정", "2022", "멀티"),
+      table("미디어콘텐츠학부(영상미디어전공) 교과과정", "2022", "영상"),
+      table("미디어콘텐츠학부(멀티미디어전공) 교과과정", "2026", "새표"),
+      { title: "빈 표", year: "", text: head },
+    ],
+  };
+  const guide = { year: "2022", major: MULTIMEDIA_MAJOR, second: "소프트웨어학부 컴퓨터공학전공" };
+  const both = { majorType: "double", guide };
+  const chosen = (result) => result.tables.filter((t) => t.problem === "").map((t) => t.items[0].name);
+  const mine = readCurriculumPayload(payload, both);
+  assert.deepEqual([mine.area, mine.tables.length, chosen(mine)], ["주전공", 4, ["공통", "멀티"]]);
+  assert.match(mine.tables[2].problem, /다른 전공/);
+  assert.match(mine.tables[3].problem, /2022년/);
+
+  // 같은 홈페이지라도 복수전공으로 고른 학과면 복수전공 과목이 됨
+  const second = readCurriculumPayload(payload, { majorType: "double", guide: { ...guide, major: "건축학과", second: "미디어콘텐츠학부 영상미디어전공" } });
+  assert.deepEqual([second.area, chosen(second)], ["복수전공", ["공통", "영상"]]);
+  assert.deepEqual(pickItems(second.tables.slice(0, 1), true).map((i) => i.kind), ["복필"]);
+
+  // 설정에 없는 학과, 설정 전, 이상한 값
+  assert.equal(readCurriculumPayload({ ...payload, path: "/fashion/3953/subview.do" }, both).area, null);
+  assert.deepEqual(chosen(readCurriculumPayload(payload, { majorType: "double", guide: null })), ["공통"]);
+  const onlySchool = { majorType: "single", guide: { year: "2022", major: "미디어콘텐츠학부", second: "" } };
+  assert.deepEqual(chosen(readCurriculumPayload(payload, onlySchool)), ["공통"]);
+  for (const bad of [undefined, {}, { tables: "x" }, { path: 1, tables: [null, { text: 5 }] }]) {
+    assert.deepEqual(readCurriculumPayload(bad, both).tables, []);
+  }
 });
 
 test("북마크가 보낸 성적: 못 읽은 학기와 학교 취득학점 차이", () => {
