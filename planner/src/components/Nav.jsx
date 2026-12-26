@@ -48,8 +48,9 @@ function Nav({ page, onMove }) {
           onPointerLeave={(e) => e.pointerType === "mouse" && setOpenId(null)}
           onKeyDown={(e) => handleKey(e, id)}
           onBlur={(e) => {
-            // Tab으로 이 메뉴를 벗어나면 닫음
-            if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpenId(null);
+            // Tab으로 펼친 메뉴를 벗어나면 닫음. 다른 메뉴가 펼쳐져 있으면 그 하위 메뉴를 누르는 중이라 그대로 둠
+            const isLeaving = e.relatedTarget && !e.currentTarget.contains(e.relatedTarget);
+            if (isLeaving && openId === id) setOpenId(null);
           }}
         >
           <button
