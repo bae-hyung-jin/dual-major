@@ -8,7 +8,7 @@ import {
 import { assumePassed, findOldRetakes, findRetakable, makeCourse, mergeCourses } from "../src/lib/course.js";
 import { getNextStep, getPageLabel, readPlace } from "../src/lib/pages.js";
 import {
-  getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText, splitByMajor, tagMajor,
+  editItem, getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText, splitByMajor, tagMajor,
 } from "../src/lib/curriculum.js";
 import { APP_GUIDE } from "../src/data/guide.js";
 import { getCurriculumPage } from "../src/data/curriculumPages.js";
@@ -242,7 +242,7 @@ test("시트에서 복사한 표 읽기: 제목 줄 순서, 빈 줄, 못 읽는 
     "\t3\t1\t전필\tU1\t웹제작\t3\t공통", "\t3\t2\t전선\tU2\t앱제작\t\t", "\t\t\t\t\t\t29",
   ].join("\r\n");
   const { items, skipped } = parseCurriculumText(text, false);
-  assert.deepEqual(items.map(({ id: _id, ...rest }) => rest), [{ grade: "3", term: "10", kind: "전필", code: "U1", name: "웹제작", credit: 3, major: "" }]);
+  assert.deepEqual(items.map(({ id: _id, ...rest }) => rest), [{ grade: "3", term: "10", kind: "전필", code: "U1", name: "웹제작", credit: 3, major: "", subs: [] }]);
   assert.deepEqual(skipped, ["앱제작"]);
   assert.equal(parseCurriculumText("2,2학기,전선,알고리즘,3", true).items[0].kind, "복선");
   assert.deepEqual(parseCurriculumText("아무 말", false), { items: [], skipped: [], tables: 0 });
@@ -273,6 +273,35 @@ test("교과과정표: 이수 상태와 묶기, 두 번 넣어도 안 겹치기"
   assert.ok(multimedia.every(Boolean));
   assert.deepEqual(groupItems(multimedia).map((g) => g.label), ["3학년 1학기", "3학년 2학기", "4학년 1학기", "4학년 2학기"]);
   assert.equal(mergeItems(multimedia, MULTIMEDIA_CURRICULUM.map((raw) => makeItem(raw))).length, multimedia.length);
+});
+
+test("교과과정표 고치기와 대치과목", () => {
+  const settings = { majorType: "double", guide: { year: "2022", major: "가학과", second: "나학과" } };
+  const make = (name, kind = "전필") => makeItem({ grade: "1", term: "1", kind, name, credit: 3 });
+  const items = tagMajor([make("옛과목"), make("다른과목")], settings);
+  const [old] = items;
+  const edit = (changes, list = items) => editItem(list, old.id, changes, settings);
+
+  // 대치과목을 적으면 어느 쪽을 들어도 이수. 띄어쓰기가 달라도 같은 과목으로 봄
+  const { items: next } = edit({ subs: " 새과목, 새 과목, 옛과목, 셋째과목 ," });
+  assert.deepEqual(next[0].subs, ["새과목", "셋째과목"]);
+  assert.equal(next[0].id, old.id);
+  assert.equal(getItemStatus(old, [course("새과목", 3, "A", "")]), "");
+  assert.equal(getItemStatus(next[0], [course("새 과목", 3, "A", "")]), "이수");
+  assert.equal(getItemStatus(next[0], [course("셋째과목", 3, "", "")]), "수강 중");
+  assert.equal(getItemStatus(next[0], [course("옛과목", 3, "F", ""), course("새과목", 3, "B", "")]), "이수");
+
+  // 같은 표를 다시 넣어도 대치과목은 남음
+  assert.deepEqual(mergeItems(next, [make("옛과목", "전선")])[0], { ...next[0], major: "", kind: "전선" });
+
+  // 필수에서 선택으로 바꾸면 학과는 그대로, 복수전공으로 바꾸면 학과도 바뀜
+  assert.equal(edit({ kind: "전선" }).items[0].major, "가학과");
+  assert.equal(edit({ kind: "복선" }).items[0].major, "나학과");
+  assert.match(edit({ credit: "" }).error, /학점/);
+  assert.match(edit({ name: "다른 과목" }).error, /이미/);
+  assert.deepEqual(items[0].subs, []); // 원래 목록은 안 바뀜
+  // 대치과목 없이 저장된 예전 데이터
+  assert.deepEqual(makeItem({ ...old, subs: undefined }).subs, []);
 });
 
 test("백업 파일: 저장했다가 되살리면 그대로, 다른 파일은 거절", () => {

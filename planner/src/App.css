@@ -592,6 +592,14 @@ p + .file-btn {
   border-radius: 8px;
   background-color: #fff;
 }
+/* 줄 안에서 고치는 칸은 한 줄을 다 씀 */
+.sim-list .course-form {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.course-form .sub-field {
+  flex: 1 1 100%;
+}
 .sim-list .button-row {
   flex: none;
   flex-wrap: nowrap;

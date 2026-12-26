@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getItemStatus, splitByMajor } from "../lib/curriculum";
+import { editItem, getItemStatus, splitByMajor } from "../lib/curriculum";
 import AddBox from "./AddBox";
 import CurriculumAdd from "./CurriculumAdd";
 import CurriculumList from "./CurriculumList";
@@ -28,6 +28,14 @@ function CurriculumPage({
     // 아직 과목이 없는 학과가 더 있으면 이어서 넣을 수 있게 펼쳐 둠
     setIsOpen(emptyCount > 1);
     window.scrollTo(0, 0);
+  };
+
+  // 고친 과목을 저장함. 못 고치면 이유를 돌려주고, 고치는 칸이 그 글을 보여 줌
+  const updateItem = (id, changes) => {
+    const { items: next, error } = editItem(items, id, changes, settings);
+    if (error) return error;
+    setItems(next);
+    return "";
   };
 
   const deleteItems = (targets) => {
@@ -79,6 +87,8 @@ function CurriculumPage({
               area={area}
               name={name}
               items={list}
+              courses={courses}
+              onUpdate={updateItem}
               onDelete={deleteItems}
             />
           ))}
@@ -90,7 +100,7 @@ function CurriculumPage({
           <p>
             {others.length}과목 중 {others.filter((i) => i.status === "이수").length}과목을 들었어요.
           </p>
-          <CurriculumList items={others} onDelete={deleteItems} />
+          <CurriculumList items={others} courses={courses} onUpdate={updateItem} onDelete={deleteItems} />
         </section>
       )}
       {hidden.length > 0 && (

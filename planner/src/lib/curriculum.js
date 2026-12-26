@@ -1,5 +1,6 @@
 // 교과과정표(몇 학년 몇 학기에 어떤 과목이 열리는지) 다루기.
-// 항목 = { id, grade(학년), term, kind(이수구분), code, name, credit, major(어느 학과의 표인지, 모르면 "") }
+// 항목 = { id, grade(학년), term, kind(이수구분), code, name, credit, major(어느 학과의 표인지, 모르면 ""),
+//          subs(대치과목 이름들: 교과과정이 바뀌어서 이 과목 대신 듣는 과목) }
 import { TERMS } from "../data/constants.js";
 import { isEarned, parseCredit } from "./calc.js";
 import { isSameSubject, makeId } from "./course.js";
@@ -26,6 +27,14 @@ function normalizeTerm(value) {
   return { 1: "10", 2: "20" }[text.replace("학기", "")] ?? null;
 }
 
+// "가, 나"처럼 적은 대치과목을 이름 목록으로. 자기 이름과 두 번 적은 이름은 뺌
+function makeSubs(value, name) {
+  const names = (Array.isArray(value) ? value : String(value ?? "").split(",")).map((sub) => String(sub).trim());
+  return names.filter(
+    (sub, i) => sub && !isSameSubject({ name: sub }, { name }) && names.findIndex((s) => isSameSubject({ name: s }, { name: sub })) === i,
+  );
+}
+
 export function makeItem(raw, isDoubleMajor) {
   const grade = String(raw?.grade ?? "").replace(/\s|학년/g, "");
   const term = normalizeTerm(raw?.term);
@@ -34,7 +43,10 @@ export function makeItem(raw, isDoubleMajor) {
   const credit = parseCredit(raw?.credit);
   if (!/^[1-6]$/.test(grade) || !term || !kind || !name || credit === null) return null;
   const major = typeof raw.major === "string" ? raw.major : "";
-  return { id: raw.id || makeId(), grade, term, kind, code: String(raw.code ?? "").trim(), name, credit, major };
+  return {
+    id: raw.id || makeId(), grade, term, kind, code: String(raw.code ?? "").trim(), name, credit, major,
+    subs: makeSubs(raw.subs, name),
+  };
 }
 
 // 학과 홈페이지나 엑셀·구글 시트에서 복사한 표 읽기. 칸은 탭, 줄은 줄바꿈으로 나뉘어 들어옴
@@ -108,19 +120,31 @@ export function splitByMajor(items, settings) {
 const isSameItem = (a, b) =>
   isSameSubject(a, b) && (a.major && b.major ? a.major === b.major : KINDS[a.kind] === KINDS[b.kind]);
 
-// 이미 있는 과목이면 새 내용으로 바꾸고, 없으면 뒤에 붙임
+// 이미 있는 과목이면 새 내용으로 바꾸고, 없으면 뒤에 붙임.
+// 대치과목은 학교 표에 없어서 직접 적은 것이라, 표를 다시 넣어도 지우지 않음
 export function mergeItems(items, incoming) {
   let result = items;
   for (const item of incoming) {
     const old = result.find((i) => isSameItem(i, item));
-    result = old ? result.map((i) => (i === old ? { ...item, id: old.id } : i)) : [...result, item];
+    result = old ? result.map((i) => (i === old ? { ...item, id: old.id, subs: item.subs.length > 0 ? item.subs : old.subs } : i)) : [...result, item];
   }
   return result;
 }
 
-// 이 과목을 들었는지: "이수" | "수강 중" | "다시 듣기"(F, N 등) | ""(아직)
+// 과목 하나 고치기. { items } 또는 고칠 수 없으면 { error }
+export function editItem(items, id, changes, settings) {
+  const old = items.find((i) => i.id === id);
+  let next = makeItem({ ...old, ...changes });
+  if (!next) return { error: "과목명과 학점(숫자)을 확인해 주세요." };
+  // 전공과목을 복수전공이나 교양으로 바꾸면 어느 학과의 표인지도 다시 정함
+  if (KINDS[next.kind] !== KINDS[old.kind]) [next] = tagMajor([next], settings);
+  if (items.some((i) => i.id !== id && isSameItem(i, next))) return { error: "같은 과목이 이미 있어요." };
+  return { items: items.map((i) => (i.id === id ? next : i)) };
+}
+
+// 이 과목이나 대치과목을 들었는지: "이수" | "수강 중" | "다시 듣기"(F, N 등) | ""(아직)
 export function getItemStatus(item, courses) {
-  const taken = courses.filter((c) => isSameSubject(c, item));
+  const taken = courses.filter((c) => isSameSubject(c, item) || item.subs.some((name) => isSameSubject(c, { name })));
   if (taken.some(isEarned)) return "이수";
   if (taken.some((c) => c.grade === "")) return "수강 중";
   return taken.length > 0 ? "다시 듣기" : "";
