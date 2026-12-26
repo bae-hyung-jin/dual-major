@@ -14,7 +14,7 @@ import {
 } from "../src/lib/curriculum.js";
 import { APP_GUIDE } from "../src/data/guide.js";
 import { getCurriculumPage } from "../src/data/curriculumPages.js";
-import { findCurriculum, MULTIMEDIA_CURRICULUM, MULTIMEDIA_MAJOR } from "../src/data/presets.js";
+import { findCurriculum, MULTIMEDIA_MAJOR } from "../src/data/presets.js";
 import {
   APP_TAB, getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_ORIGIN, SCHOOL_TAB, SEMS_ORIGIN,
 } from "../src/lib/bookmarklet.js";
@@ -38,6 +38,8 @@ beforeEach(() => {
     removeItem: (key) => data.delete(key),
   };
 });
+
+const TABLE_2022 = findCurriculum(MULTIMEDIA_MAJOR, "2022").items;
 
 test("성적 글자 맞추기", () => {
   assert.equal(normalizeGrade(" a0 "), "A");
@@ -277,10 +279,10 @@ test("교과과정표: 이수 상태와 묶기, 두 번 넣어도 안 겹치기"
   assert.equal(getItemStatus(item, [course("가", 3, "", "")]), "수강 중");
   assert.equal(getItemStatus(item, [course("가", 3, "F", "")]), "다시 듣기");
   assert.equal(getItemStatus(item, [course("가", 3, "R", ""), course("가", 3, "B", "")]), "이수");
-  const multimedia = MULTIMEDIA_CURRICULUM.map((raw) => makeItem(raw));
+  const multimedia = TABLE_2022.map((raw) => makeItem(raw));
   assert.ok(multimedia.every(Boolean));
-  assert.deepEqual(groupItems(multimedia).map((g) => g.label), ["3학년 1학기", "3학년 2학기", "4학년 1학기", "4학년 2학기"]);
-  assert.equal(mergeItems(multimedia, MULTIMEDIA_CURRICULUM.map((raw) => makeItem(raw))).length, multimedia.length);
+  assert.deepEqual(groupItems(multimedia).map((g) => g.label), [1, 2, 3, 4].flatMap((n) => [`${n}학년 1학기`, `${n}학년 2학기`]));
+  assert.equal(mergeItems(multimedia, TABLE_2022.map((raw) => makeItem(raw))).length, multimedia.length);
 });
 
 test("교과과정표 고치기와 대치과목", () => {
@@ -313,7 +315,7 @@ test("교과과정표 고치기와 대치과목", () => {
 });
 
 test("백업 파일: 저장했다가 되살리면 그대로, 다른 파일은 거절", () => {
-  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(MULTIMEDIA_CURRICULUM[0])], extra: { ...normalizeExtra(null), 실용인: { required: 2, done: 1 } }, view: { hideDone: true, folded: ["grades:2025-10"], emptied: [] } };
+  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(TABLE_2022[0])], extra: { ...normalizeExtra(null), 실용인: { required: 2, done: 1 } }, view: { hideDone: true, folded: ["grades:2025-10"], emptied: [] } };
   data.settings.majorType = "single";
   assert.deepEqual(parseBackup(makeBackup(data)), data);
   assert.equal(parseBackup('{"courses":[]}'), null);
@@ -469,7 +471,7 @@ test("북마크가 보낸 교과과정표: 내 학과와 입학 연도의 표만
 
   // 설정에 없는 학과, 설정 전, 이상한 값
   assert.equal(readCurriculumPayload({ ...payload, path: "/fashion/3953/subview.do" }, both).area, null);
-  assert.deepEqual(chosen(readCurriculumPayload(payload, { majorType: "double", guide: null })), ["공통"]);
+  assert.deepEqual(chosen(readCurriculumPayload(payload, { majorType: "double", guide: null })), []); // 연도가 섞여 있어서 직접 고름
   const onlySchool = { majorType: "single", guide: { year: "2022", major: "미디어콘텐츠학부", second: "" } };
   assert.deepEqual(chosen(readCurriculumPayload(payload, onlySchool)), ["공통"]);
   for (const bad of [undefined, {}, { tables: "x" }, { path: 1, tables: [null, { text: 5 }] }]) {
@@ -525,7 +527,8 @@ test("교과과정표: 설정의 전공마다 나누고, 다른 학과 과목은
 });
 
 test("앱에 든 교과과정표는 학과와 입학 연도가 맞을 때만", () => {
-  assert.equal(findCurriculum(MULTIMEDIA_MAJOR, "2022").items.length, 13);
+  assert.equal(TABLE_2022.length, 42);
+  assert.ok(TABLE_2022.every((raw) => /^75[57]0\d\d$/.test(raw.code) && makeItem(raw))); // 2026년 과목번호(U75…)가 섞이지 않음
   assert.equal(findCurriculum(MULTIMEDIA_MAJOR, "2024"), null);
   assert.equal(findCurriculum("미디어콘텐츠학부 영상미디어전공", "2022"), null);
   const count = (major) => findCurriculum(major, "2026").items.length;
@@ -589,7 +592,7 @@ test("비교과 북마크가 보낸 것: 아는 항목의 숫자만 씀", () => 
 test("앱의 교과과정표 바로 보여 주기: 내 학과와 연도가 맞고, 과목이 없고, 일부러 비우지 않았을 때만", () => {
   const settings = { majorType: "double", guide: { year: "2022", major: MULTIMEDIA_MAJOR, second: "소프트웨어학부 컴퓨터공학전공" } };
   const shown = addReadyItems([], settings, []);
-  assert.equal(shown.length, MULTIMEDIA_CURRICULUM.length);
+  assert.equal(shown.length, TABLE_2022.length);
   assert.ok(shown.every((i) => i.major === MULTIMEDIA_MAJOR));
   assert.deepEqual(addReadyItems([], settings, [MULTIMEDIA_MAJOR]), []);
   assert.deepEqual(addReadyItems([], { ...settings, guide: { ...settings.guide, year: "2021" } }, []), []);
@@ -597,6 +600,45 @@ test("앱의 교과과정표 바로 보여 주기: 내 학과와 연도가 맞�
   assert.deepEqual(addReadyItems([shown[0]], settings, []), [shown[0]]); // 이미 과목이 있으면 그대로
   assert.deepEqual(findEmptied(shown, [], settings), [MULTIMEDIA_MAJOR]);
   assert.deepEqual(findEmptied(shown, shown.slice(1), settings), []);
+});
+
+test("옛 예시 13과목만 저장돼 있으면 지워서 새 표가 보이게 함", () => {
+  const codes = "U755310 U757311 U755311 U755314 U757302 U757306 U755312 U757309 U757305 U755313 U757308 U757307 U757303".split(" ");
+  const old = codes.map((code) => makeItem({ grade: "3", term: "10", kind: "전선", code, name: `과목${code}`, credit: 2, major: MULTIMEDIA_MAJOR }));
+  const other = makeItem({ grade: "1", term: "10", kind: "교필", name: "교양", credit: 2 });
+  const reload = (curriculum) => parseBackup(makeBackup({ courses: [], curriculum })).curriculum.length;
+  assert.equal(reload([...old, other]), 1);
+  assert.equal(reload(old.map((item) => ({ ...item, major: undefined }))), 0); // 학과를 적지 않던 때 저장한 것
+  assert.equal(reload(old.slice(1)), 12); // 고친 것은 그대로
+  assert.equal(reload([{ ...old[0], subs: ["다른과목"] }, ...old.slice(1)]), 13);
+});
+
+test("표마다 연도가 다르면 내 입학 연도의 표만 고름", () => {
+  const settings = { majorType: "double", guide: { year: "2022", major: MULTIMEDIA_MAJOR, second: "소프트웨어학부 컴퓨터공학전공" } };
+  const head = "학년\t학기\t이수 구분\t교과목 번호\t교과 구분\t교과목명\t학점\t강의\t실습 실기";
+  const makeTable = (title, year, row) => ({ title, year, text: `${head}\n${row}` });
+  const old = "1\t1\t전선\t755001\t\t예시이해Ｉ\t2\t2\t"; // 2022년 표의 모양. 빈칸이 있음
+  const now = "1\t1학기\t전공선택\tU755301\t\t예시콘텐츠\t3\t2\t2"; // 2026년 표의 모양
+  const titles = ["예시학부 교과과정", "예시학부(멀티미디어전공) 교과과정", "예시학부(영상미디어전공) 교과과정"];
+  const read = (years, use = settings, names = titles) =>
+    readCurriculumPayload({ path: "/multimedia/1/subview.do", tables: names.map((title, i) => makeTable(title, years[i], years[i] === "2022" ? old : now)) }, use).tables;
+
+  // 학부 공통만 2022년으로 검색한 화면
+  const common = read(["2022", "2026", "2026"]);
+  assert.deepEqual(common.map((t) => t.problem === ""), [true, false, false]);
+  assert.deepEqual(common.map((t) => t.isOtherYear), [false, true, true]);
+  assert.match(common[1].problem, /2022년으로 고르고 “검색”/); // 검색이 더 필요한 표
+  assert.match(common[2].problem, /다른 전공/);
+  assert.deepEqual(common[0].items.map((i) => [i.term, i.kind, i.credit]), [["10", "전선", 2]]);
+  assert.deepEqual(read(["2022", "2022", "2026"]).map((t) => t.problem === ""), [true, true, false]);
+  assert.deepEqual(read(["2026", "2026", "2026"]).map((t) => t.problem === ""), [false, false, false]);
+
+  // 입학 연도를 안 골랐는데 연도가 섞여 있거나, 글자만 복사해서 연도가 없으면 직접 고르게 함
+  assert.ok(read(["2022", "2026", "2026"], { ...settings, guide: null }).every((t) => t.problem));
+  const noYear = read(["", "", ""], settings, ["학부 교과과정", "멀티미디어전공 교과과정", "영상미디어전공 교과과정"]);
+  assert.match(noYear[0].problem, /몇 년 표인지/);
+  assert.match(noYear[1].problem, /몇 년 표인지/);
+  assert.match(noYear[2].problem, /다른 전공/);
 });
 
 // ---------- 통째로 복사해서 붙여 넣기 ----------
@@ -627,6 +669,9 @@ test("붙여 넣은 글이 무엇인지 알아냄", () => {
   const table = readPaste("메뉴\n예시학부(예시전공) 교과과정\n학년\t학기\t이수구분\t교과목명\t학점\n1\t1\t전필\t예시\t3\n바닥글");
   assert.equal(table.curriculum.tables[0].title, "예시학부(예시전공) 교과과정");
   assert.ok(!table.curriculum.tables[0].text.includes("바닥글"));
+  assert.equal(table.curriculum.tables[0].year, "");
+  const [copied] = readPaste("2022년 예시학부 교과과정\n학년\t학기\t이수구분\t교과목명\t학점\n1\t1\t전필\t예시\t3").curriculum.tables;
+  assert.deepEqual([copied.year, copied.title], ["2022", "예시학부 교과과정"]);
 
   assert.equal(readPaste("아무 글"), null);
   assert.equal(readPaste("[1, 2"), null);

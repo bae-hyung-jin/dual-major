@@ -32,7 +32,8 @@ function findTablesInPage(doc) {
   });
 }
 
-// 글자만 있으면 제목 줄부터 칸(탭)이 이어지는 데까지가 표 하나. 표 이름은 바로 위의 "…교과과정" 줄
+// 글자만 있으면 제목 줄부터 칸(탭)이 이어지는 데까지가 표 하나. 표 이름은 바로 위의 "…교과과정" 줄.
+// 연도는 북마크의 "복사하기"로 복사했을 때만 표 이름 앞에 "2022년 "처럼 적혀 있음
 function findTablesInText(text) {
   const tables = [];
   let title = "";
@@ -40,7 +41,7 @@ function findTablesInText(text) {
   for (const cells of splitRows(text)) {
     if (isCurriculumTitle(cells)) {
       lines = [];
-      tables.push({ title, year: "", lines });
+      tables.push({ title, lines });
       title = "";
     }
     if (cells.length > 1) {
@@ -51,7 +52,10 @@ function findTablesInText(text) {
       if (name) title = name;
     }
   }
-  return tables.map(({ lines: rows, ...table }) => ({ ...table, text: rows.join("\n") }));
+  return tables.map((table) => {
+    const [, year = "", name] = table.title.match(/^(?:(20\d\d)년 )?(.*)$/);
+    return { title: name, year, text: table.lines.join("\n") };
+  });
 }
 
 // ---------- 성적 ----------

@@ -1,7 +1,7 @@
 // 브라우저 저장소(localStorage)와 백업 파일 읽기·쓰기. 서버로는 아무것도 안 보냄.
 import { DEFAULT_SETTINGS } from "../data/constants.js";
 import { makeCourse } from "./course.js";
-import { MULTIMEDIA_CURRICULUM, MULTIMEDIA_MAJOR } from "../data/presets.js";
+import { MULTIMEDIA_MAJOR } from "../data/presets.js";
 import { makeItem } from "./curriculum.js";
 import { normalizeExtra } from "./extra.js";
 import { cleanGuide } from "./guide.js";
@@ -58,17 +58,29 @@ const cleanSettings = (saved) => ({
   guide: cleanGuide(saved?.guide),
 });
 
-// 학과를 적어 두지 않던 때 저장한 과목. 예시로 넣은 것이면 멀티미디어전공이라고 적어 줌
-const EXAMPLE_CODES = new Set(MULTIMEDIA_CURRICULUM.map((c) => c.code));
+// 예전에 멀티미디어전공 2022년 예시로 보여 주던 13과목. 실제로는 2026년 과목이라 앱에서 뺐음 (2026년 12월)
+const OLD_EXAMPLE = [
+  "U755310", "U757311", "U755311", "U755314", "U757302", "U757306", "U755312",
+  "U757309", "U757305", "U755313", "U757308", "U757307", "U757303",
+];
+// 학과를 적어 두지 않던 때 저장한 과목이 예시로 넣은 것이면 멀티미디어전공이라고 적어 줌
 const makeSavedItem = (raw) =>
-  makeItem(raw && raw.major === undefined && EXAMPLE_CODES.has(raw.code) ? { ...raw, major: MULTIMEDIA_MAJOR } : raw);
+  makeItem(raw && raw.major === undefined && OLD_EXAMPLE.includes(raw.code) ? { ...raw, major: MULTIMEDIA_MAJOR } : raw);
+
+// 멀티미디어전공에 옛 예시 13과목만 그대로 있으면 지움. 그래야 새 표가 보임. 더하거나 뺀 것, 대치과목을 적은 것은 건드리지 않음
+function cleanCurriculum(saved) {
+  const items = cleanList(saved, makeSavedItem);
+  const mine = items.filter((i) => i.major === MULTIMEDIA_MAJOR);
+  const isOldExample = mine.length === OLD_EXAMPLE.length && mine.every((i) => OLD_EXAMPLE.includes(i.code) && i.subs.length === 0);
+  return isOldExample ? items.filter((i) => !mine.includes(i)) : items;
+}
 
 // 앱이 저장하는 여섯 가지와 각각을 맞추는 함수
 const CLEANERS = {
   courses: (saved) => cleanList(saved, makeCourse),
   settings: cleanSettings,
   sim: normalizeSim,
-  curriculum: (saved) => cleanList(saved, makeSavedItem),
+  curriculum: cleanCurriculum,
   extra: normalizeExtra,
   view: normalizeView,
 };

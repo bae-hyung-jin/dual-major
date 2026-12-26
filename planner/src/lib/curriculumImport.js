@@ -4,12 +4,14 @@ import { getMajors, makeItem, parseCurriculumText } from "./curriculum.js";
 
 const getSite = (address) => String(address ?? "").match(/^(?:https:\/\/[^/]+)?\/(\w+)\//)?.[1] ?? null;
 
-// 표 제목의 전공 이름. "미디어콘텐츠학부(멀티미디어전공) 교과과정" → "멀티미디어전공". 학부 공통 표는 ""
-const getTableMajor = (title) => title.match(/\(([^)]*전공)\)/)?.[1] ?? "";
+// 표 제목의 전공 이름. "미디어콘텐츠학부(멀티미디어전공) 교과과정"과 "멀티미디어전공 교과과정" → "멀티미디어전공". 학부 공통 표는 ""
+const getTableMajor = (title) => title.match(/([^\s()]+전공)\)?(?=\s*교과과정|\)|$)/)?.[1] ?? "";
 
-// 돌려주는 것: { area, tables: [{ title, year, items, skipped, problem }] }
+// 돌려주는 것: { area, tables: [{ title, year, items, skipped, problem, isOtherYear }] }
 // area = 이 페이지가 설정의 어느 학과인지("주전공"/"복수전공"), 설정에 없는 학과면 null.
-// problem = 처음에 빼 둘 까닭. 없으면 ""
+// problem = 처음에 빼 둘 까닭. 없으면 "". isOtherYear = 내 입학 연도의 표가 아니라서 넣을 수 없음
+//
+// 학교 페이지는 표마다 연도를 따로 검색함. 하나만 2022년으로 검색하면 나머지는 2026년 그대로라서, 표마다 연도를 봄
 export function readCurriculumPayload(payload, settings) {
   const majors = getMajors(settings);
   const site = getSite(payload?.path);
@@ -25,14 +27,20 @@ export function readCurriculumPayload(payload, settings) {
   const hasMine = major !== null && names.some((n) => n && major.name.includes(n));
   const isUnclear = !hasMine && new Set(names.filter(Boolean)).size > 1;
 
+  const years = list.map((t) => (/^\d{4}$/.test(t?.year) ? t.year : ""));
+  const isMixed = new Set(years.filter(Boolean)).size > 1;
+
   const tables = list.map((table, index) => {
-    const year = /^\d{4}$/.test(table?.year) ? table.year : "";
+    const year = years[index];
+    const isOtherYear = Boolean(year && entryYear && year !== entryYear);
     const { items, skipped } = parseCurriculumText(String(table?.text ?? ""), false);
     let problem = "";
     if (hasMine && names[index] && !major.name.includes(names[index])) problem = "다른 전공의 표예요.";
+    else if (isOtherYear) problem = `학교 페이지에서 이 표의 연도를 ${entryYear}년으로 고르고 “검색”을 누른 다음 다시 가져와 주세요.`;
     else if (isUnclear && names[index]) problem = "내 전공이면 골라 주세요.";
-    else if (year && entryYear && year !== entryYear) problem = `내 입학 연도(${entryYear}년)의 표가 아니에요.`;
-    return { title: String(table?.title ?? "") || `표 ${index + 1}`, year, items, skipped, problem };
+    else if (isMixed && !entryYear) problem = "연도가 다른 표가 섞여 있어요. 내 입학 연도의 표만 골라 주세요.";
+    else if (!year && list.length > 1) problem = `몇 년 표인지 안 적혀 있어요. ${entryYear ? `${entryYear}년` : "내 입학 연도의"} 표가 맞으면 골라 주세요.`;
+    return { title: String(table?.title ?? "") || `표 ${index + 1}`, year, items, skipped, problem, isOtherYear };
   });
   return { area: major?.area ?? null, tables: tables.filter((t) => t.items.length > 0) };
 }

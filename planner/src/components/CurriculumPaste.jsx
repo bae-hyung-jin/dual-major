@@ -10,16 +10,19 @@ function CurriculumPaste({ settings, onAdd }) {
 
   const handleAdd = () => {
     const { items, skipped, tables } = parseCurriculumText(text, isDouble);
+    // 학교 페이지는 표마다 연도가 다를 수 있어서, 여러 개를 한꺼번에 넣지 않음
+    if (tables > 1) {
+      setError(`표가 ${tables}개 들어 있어요. 다른 연도나 전공이 섞일 수 있으니 한 표씩 붙여 넣어 주세요. 이 칸 밖에서 Ctrl + V를 누르면 표를 골라서 넣을 수 있어요.`);
+      return;
+    }
     const skippedText = skipped.length > 0 ? ` 읽지 못한 과목: ${skipped.join(", ")}` : "";
     if (items.length === 0) {
       setError("넣을 수 있는 과목이 없어요. 칸 순서를 확인해 주세요." + skippedText);
       return;
     }
-    const tablesText =
-      tables > 1 ? ` 표 ${tables}개가 들어 있었어요. 다른 전공의 표가 섞였으면 그 과목은 삭제해 주세요.` : "";
     setText("");
     setError("");
-    onAdd(items, `${items.length}과목을 넣었어요.${skippedText}${tablesText}`);
+    onAdd(items, `${items.length}과목을 넣었어요.${skippedText}`);
   };
 
   return (
