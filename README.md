@@ -47,6 +47,7 @@ React 19, Vite 8, JavaScript, CSS, Vercel
 
 ## 문서
 
+- [인간 vs AI](docs/human-vs-ai.md): 처음 버전과 완성본을 어떻게 만들었는지 비교
 - [공부 노트](docs/study/README.md): 코드를 파일과 기능별로 설명
 - [퀴즈방](docs/quiz/README.md): 공부 노트와 짝이 맞는 문제
 - 진행 기록: [12-12](docs/2026-12-12-progress.md), [12-13](docs/2026-12-13-progress.md), [12-15](docs/2026-12-15-progress.md), [12-23](docs/2026-12-23-progress.md)
