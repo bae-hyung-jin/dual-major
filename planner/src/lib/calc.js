@@ -81,6 +81,16 @@ export function getCreditsToGraduate(courses, settings) {
   return { byArea, byTotal, credits: Math.max(byArea, byTotal) };
 }
 
+// 졸업에 필요한 학점을 셋으로 나눔: 채운 것(done), 수강 중(pending), 남은 것(left).
+// left는 getCreditsToGraduate와 같은 숫자라서, 넘치게 들은 영역의 학점은 done에 다 안 들어갈 수 있음.
+// passed = 수강 중인 과목을 모두 통과했다고 본 과목 목록
+export function getGraduationShare(courses, passed, settings) {
+  const now = getCreditsToGraduate(courses, settings).credits;
+  const left = Math.min(now, getCreditsToGraduate(passed, settings).credits);
+  const total = Math.max(getRequired(settings, "총학점"), now);
+  return { done: total - now, pending: now - left, left };
+}
+
 export const getSemesterLabel = (year, term) =>
   year && term ? `${year}년 ${TERMS[term] ?? term}` : "학기 미정";
 

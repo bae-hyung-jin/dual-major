@@ -1,7 +1,7 @@
-import { getAreaCredits, getEarnedCredits, getPendingCredits, getRequired } from "../lib/calc";
+import { getAreaCredits, getPendingCredits, getRequired } from "../lib/calc";
 import ProgressRow from "./ProgressRow";
 
-// 졸업 전체 막대와, 영역별(주전공, 복수전공, 교양) 남은 학점 네모
+// 영역별(주전공, 복수전공, 교양) 남은 학점 네모
 function AreaProgress({ courses, settings, onMove }) {
   const { majorType } = settings;
   const areas = majorType === "double" ? ["주전공", "복수전공", "교양"] : ["주전공", "교양"];
@@ -29,12 +29,6 @@ function AreaProgress({ courses, settings, onMove }) {
           );
         })}
       </div>
-      <ProgressRow
-        name="졸업 전체"
-        earned={getEarnedCredits(courses)}
-        pending={getPendingCredits(courses)}
-        required={getRequired(settings, "총학점")}
-      />
       {freeCredits > 0 && <p className="hint">일반선택 {freeCredits}학점은 졸업 전체에만 들어가요.</p>}
       {hiddenCredits > 0 && (
         <p className="hint">복수전공으로 표시된 {hiddenCredits}학점은 졸업 전체에만 들어가요.</p>

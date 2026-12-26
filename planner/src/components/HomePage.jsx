@@ -1,6 +1,7 @@
 import { GRADUATION_GPA } from "../data/constants";
 import { getGpa } from "../lib/calc";
 import { getExtraRows } from "../lib/extra";
+import ExamplePlan from "./ExamplePlan";
 import ExtraPanel from "./ExtraPanel";
 import GeneralLeft from "./GeneralLeft";
 import GeProgress from "./GeProgress";
@@ -8,7 +9,7 @@ import GraduationPlan from "./GraduationPlan";
 
 const formatGpa = (courses) => getGpa(courses).average?.toFixed(2) ?? "-";
 
-// 메인: 할 일 두 가지(내 학과, 내 성적)가 남았으면 그것부터, 하나라도 넣었으면 졸업까지 남은 학점을 한 화면에 모아 보여 줌
+// 메인: 아무것도 안 넣었으면 예시를, 하나라도 넣었으면 졸업까지 남은 학점을 한 화면에 모아 보여 줌. 할 일은 위의 진행 단계 막대가 알려 줌
 function HomePage({
   courses, settings, hasCurriculum, extra, setExtra, received, receiveCount, onImportDone, view, setView, onMove,
 }) {
@@ -38,40 +39,14 @@ function HomePage({
 
   return (
     <>
-      {guide && hasCourses ? (
+      {guide && (
         <div className="my-major">
           <span>{isDouble ? "복수전공" : "단수전공"}, {majorText}</span>
           <button type="button" className="sub-btn" onClick={() => onMove("settings")}>바꾸기</button>
         </div>
-      ) : (
-        <section>
-          <h2 className="section-title">{guide || hasCourses ? "하나만 더 넣으면 돼요" : "두 가지만 넣으면 돼요"}</h2>
-          <p>졸업까지 남은 학점이 영역별로 나와요.</p>
-          <ol className="sim-list steps">
-            <li>
-              <div>
-                <strong>1. 내 학과 고르기</strong>
-                <span>{majorText || "입학 연도와 학과만 고르면 돼요."}</span>
-              </div>
-              <button type="button" className={guide ? "sub-btn" : "main-btn"} onClick={() => onMove("settings")}>
-                {guide ? "바꾸기" : "학과 고르기"}
-              </button>
-            </li>
-            <li>
-              <div>
-                <strong>2. 내 성적 넣기</strong>
-                <span>
-                  {hasCourses ? `${courses.length}과목이 들어 있어요.` : "학교 포털에서 한 번에 가져오거나 직접 넣을 수 있어요."}
-                </span>
-              </div>
-              <button type="button" className={hasCourses ? "sub-btn" : "main-btn"} onClick={() => onMove("grades")}>
-                {hasCourses ? "더 넣기" : "성적 넣기"}
-              </button>
-            </li>
-          </ol>
-        </section>
       )}
 
+      {!guide && !hasCourses && <ExamplePlan />}
       {!guide && !hasCourses && hasExtra && extraSection}
       {(guide || hasCourses) && (
         <>

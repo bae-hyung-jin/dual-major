@@ -7,11 +7,14 @@ import HomePage from "./components/HomePage";
 import GradesPage from "./components/GradesPage";
 import SettingsPage from "./components/SettingsPage";
 import SimulatorPage from "./components/SimulatorPage";
+import StepBar from "./components/StepBar";
 import CurriculumPage from "./components/CurriculumPage";
 import { getCurriculumPage } from "./data/curriculumPages";
 import { extractAutoItems, fetchCurriculumForMajor } from "./lib/autoCurriculum";
 import { listenForBookmark } from "./lib/bookmarklet";
-import { mergeItems, splitByMajor, tagMajor } from "./lib/curriculum";
+import { getCreditsToGraduate } from "./lib/calc";
+import { assumePassed } from "./lib/course";
+import { getItemStatus, isLeft, isMust, mergeItems, splitByMajor, tagMajor } from "./lib/curriculum";
 import { fillGeAreas } from "./lib/general";
 import { getPageLabel } from "./lib/pages";
 import { listenForPaste } from "./lib/paste";
@@ -189,12 +192,51 @@ function App() {
     setReceived({});
   };
 
+  // 진행 단계 막대에 보여 줄 것. 복수전공은 두 번째 학과까지 골라야 학과 고르기가 끝남
+  const { guide, majorType } = settings;
+  const hasMajor = guide !== null && (majorType === "single" || Boolean(guide.second));
+  const isFirstVisit = page === "home" && !guide && courses.length === 0;
+  const isReady = hasMajor && courses.length > 0;
+  const creditsLeft = getCreditsToGraduate(assumePassed(courses), settings).credits;
+  const mustLeft = splitByMajor(shownCurriculum, settings)
+    .sections.flatMap((section) => section.items)
+    .filter((item) => isMust(item) && isLeft({ status: getItemStatus(item, courses) })).length;
+  const stepBar = (
+    <StepBar
+      page={page}
+      hasMajor={hasMajor}
+      courseCount={courses.length}
+      values={{
+        major: hasMajor && `${guide.year}년 입학`,
+        grades: courses.length > 0 && `${courses.length}과목`,
+        left: isReady && (creditsLeft > 0 ? `${creditsLeft}학점 남음` : "다 채웠어요"),
+        plan: isReady && mustLeft > 0 && `필수 ${mustLeft}과목`,
+      }}
+      onMove={move}
+    />
+  );
+
+  // 누른 버튼이 없어지면 키보드 위치도 사라져서, 화면 제목으로 옮겨 이어서 쓸 수 있게 함
+  const titleRef = useRef(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) titleRef.current?.focus({ preventScroll: true });
+  }, [page, hasMajor]);
+
   return (
     <div className="App">
       <Nav page={page} onMove={move} />
       <main className="page">
-        {/* 메인에는 앱 이름, 다른 화면에는 그 화면의 이름. 다 넣은 뒤에는 남은 학점이 먼저 보이게 메인도 작게 */}
-        <h1 className={page === "home" && !(settings.guide && courses.length > 0) ? "" : "page-title"}>{page === "home" ? "학점계산기" : getPageLabel(page)}</h1>
+        {/* 처음 온 사람에게는 무엇을 하는 앱인지부터, 그다음부터는 진행 단계를 먼저 보여 줌 */}
+        {!isFirstVisit && stepBar}
+        <h1 ref={titleRef} tabIndex={-1} className={isFirstVisit ? "" : "page-title"}>
+          {page === "home" ? "학점계산기" : getPageLabel(page)}
+        </h1>
+        {isFirstVisit && (
+          <>
+            <p className="lead">졸업까지 몇 학점 남았는지, 주전공과 복수전공과 교양으로 나눠서 알려 드려요.</p>
+            {stepBar}
+          </>
+        )}
         {!storageOk && (
           <p className="notice">이 브라우저에서는 저장이 안 돼요. 창을 닫으면 입력한 내용이 사라져요.</p>
         )}
@@ -242,7 +284,6 @@ function App() {
             setCourses={setCourses}
             settings={settings}
             majorType={settings.majorType}
-            hasGuide={settings.guide !== null}
             generalList={settings.guide?.general}
             received={received.grades}
             receiveCount={receiveCount}
@@ -250,7 +291,6 @@ function App() {
             onImportDone={() => finishImport("grades")}
             view={view}
             setView={setView}
-            onMove={move}
           />
         )}
         {page === "simulator" && (
@@ -286,7 +326,6 @@ function App() {
             onClearAll={clearAll}
             onApplyGuide={applyGuide}
             onAddItems={addCurriculumItems}
-            onMove={move}
           />
         )}
         <ClearFooter

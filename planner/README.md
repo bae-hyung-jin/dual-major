@@ -31,9 +31,13 @@ npm run dev
 **메뉴**
 - 2뎁스 메뉴: 마우스를 올리면 그 화면 안의 자리가 펼쳐지고, 누르면 바로 감. 폰과 키보드는 지금 화면의 메뉴를 한 번 더 누르면 펼쳐짐 (키보드는 ↓도 됨, Esc로 닫기)
 
+**진행 단계 막대**
+- 모든 화면 위에 학과 고르기 → 성적 넣기 → 남은 학점 → 다음 학기 네 단계가 보임. 끝난 단계는 ✓, 누르면 그 화면으로 감
+- 그 아래에 다음에 할 일이 하나만 나옴
+
 **메인**
-- 처음이면 할 일 두 가지(내 학과 고르기, 내 성적 넣기)
-- 맨 위 상자 하나에 졸업까지 최소 학점, 영역별(주전공, 복수전공, 교양) 남은 학점, 학기당 학점, 다른 전공 유형으로 졸업할 때와 비교
+- 처음이면 다 넣었을 때의 예시 화면
+- 맨 위 상자 하나에 졸업까지 채운 퍼센트(채움, 수강 중, 남음), 최소 학점, 영역별(주전공, 복수전공, 교양) 남은 학점, 학기당 학점, 다른 전공 유형으로 졸업할 때와 비교
 - 메인과 교과과정표의 남은 학점은 수강 중인 과목을 들었다고 보고 셈
 - 교양 대영역, 남은 교양필수
 - 영역에 마우스를 올리거나 누르면 그 영역에서 들은 과목이 보임
@@ -51,7 +55,7 @@ npm run dev
 - 단수전공과 복수전공 선택, 입학 연도와 학과 고르기. 안내서 내용이 앱에 들어 있어서 PDF가 필요 없어요 (아래 설명)
 - 필요 학점 직접 고치기, 더 새로운 안내서 PDF 넣기
 - 저장된 내 정보: 파일로 저장하고 되살리기, 캐시 지우기(성적만 또는 모두). 다른 화면의 맨 아래 "캐시 지우기"를 눌러도 여기로 옴
-- 학과 고르기 → 성적 넣기 → 남은 학점 보기로 이어지는 다음 버튼, 돌아가기 버튼과 브라우저 뒤로 가기
+- 돌아가기 버튼과 브라우저 뒤로 가기
 
 **시뮬레이터**
 - 예상 성적을 넣은 이번 학기 평균과 전체 평균, 재수강했을 때의 평점. 결과는 화면 위에 붙어 있고, 예상 성적은 한꺼번에도 고를 수 있음
@@ -208,7 +212,7 @@ src/
     general.js          교양필수 목록: 남은 과목, 달라진 점, 대영역 채우기
     pdf/                PDF에서 표 찾기 (open → readPages → analyze)
   components/
-    HomePage            메인 (GraduationPlan → AreaProgress, GeProgress, GeneralLeft, ExtraPanel)
+    HomePage            메인 (ExamplePlan, GraduationPlan → GraduationRing, AreaProgress, GeProgress, GeneralLeft, ExtraPanel)
     GradesPage          성적 (AddBox, AreaFix, ImportPanel, CourseForm, GpaSummary, SemesterTable)
     CurriculumPage      교과과정표 (AddBox, CurriculumAdd, CurriculumSummary, MajorCurriculum)
     SimulatorPage       시뮬레이터 (TargetGpa, CutCalculator)

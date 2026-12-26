@@ -3,7 +3,6 @@ import { groupBySemester } from "../lib/calc";
 import { findOldRetakes, mergeCourses } from "../lib/course";
 import { fillGeAreas } from "../lib/general";
 import { getNowSemester } from "../lib/nowSemester";
-import { getNextStep } from "../lib/pages";
 import AddBox from "./AddBox";
 import AreaFix from "./AreaFix";
 import CourseForm from "./CourseForm";
@@ -15,19 +14,19 @@ const EMPTY_COURSE = { ...getNowSemester(), name: "", credit: "", grade: "", are
 
 // 성적: 넣는 방법은 "성적 넣기" 상자 하나에 모여 있고, 그 아래에 합계와 학기별 성적이 나옴
 function GradesPage({
-  courses, setCourses, settings, majorType, hasGuide, generalList, received, receiveCount, onReceive, onImportDone, view, setView, onMove,
+  courses, setCourses, settings, majorType, generalList, received, receiveCount, onReceive, onImportDone, view, setView,
 }) {
   const [isOpen, setIsOpen] = useState(courses.length === 0);
-  const [message, setMessage] = useState(""); // 방금 가져온 결과
+  const [message, setMessage] = useState(""); // 방금 넣거나 가져온 결과
   const [deleted, setDeleted] = useState(null); // 방금 지운 과목. { course, index }
   const oldRetakes = findOldRetakes(courses);
-  const next = getNextStep("grades", hasGuide, courses.length);
   // 과목이 없거나 북마크로 성적이 도착했으면 접을 수 없게 펼쳐 둠
   const mustOpen = courses.length === 0 || received !== undefined;
 
   const updateCourse = (course) => setCourses(courses.map((c) => (c.id === course.id ? course : c)));
 
   const deleteCourse = (id) => {
+    setMessage("");
     const index = courses.findIndex((c) => c.id === id);
     setDeleted({ course: courses[index], index });
     setCourses(courses.filter((c) => c.id !== id));
@@ -46,12 +45,7 @@ function GradesPage({
 
   return (
     <>
-      {(message || next) && (
-        <div className="notice undo plain" role="status">
-          <span>{message || `${courses.length}과목이 들어 있어요.`}</span>
-          {next && <button type="button" className="main-btn" onClick={() => onMove(next.page)}>{next.label}</button>}
-        </div>
-      )}
+      <div role="status">{message && <p className="notice good">✓ {message}</p>}</div>
 
       <AddBox
         title="성적 넣기"
@@ -83,7 +77,7 @@ function GradesPage({
             majorType={majorType}
             onSubmit={(course) => {
               setCourses([...courses, course]);
-              setMessage("");
+              setMessage(`${course.name} ${course.credit}학점을 넣었어요. 이제 모두 ${courses.length + 1}과목이에요.`);
               setIsOpen(true); // 이어서 넣을 수 있게 펼쳐 둠
             }}
           />
