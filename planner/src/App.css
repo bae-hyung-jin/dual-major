@@ -804,6 +804,7 @@ p + .file-btn {
   .submenu {
     left: 4px;
     right: 4px;
+    min-width: 0; /* 왼쪽 여백만큼 화면 밖으로 넘치지 않게 */
   }
   .gpa.result dd {
     font-size: 19px;
