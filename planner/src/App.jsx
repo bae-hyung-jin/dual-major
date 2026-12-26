@@ -35,6 +35,7 @@ function App() {
   const [settings, setSettings] = useSavedState("settings");
   const [sim, setSim] = useSavedState("sim");
   const [curriculum, setCurriculum] = useSavedState("curriculum");
+  const [view, setView] = useSavedState("view"); // 접어 둔 목록 같은 보기 설정
   const { page, from, move, back } = usePage();
   const [storageOk] = useState(canSave);
   // 북마크가 보낸 것: { grades: 성적, curriculum: 교과과정표 }. 연결에 실패하면 null, 받은 게 없으면 undefined
@@ -59,12 +60,13 @@ function App() {
 
   const addCurriculumItems = (incoming) => setCurriculum((items) => mergeItems(items, tagMajor(incoming, settings)));
 
-  // 백업 파일에서 되살리기: 네 가지를 한꺼번에 바꿈
+  // 백업 파일에서 되살리기: 다섯 가지를 한꺼번에 바꿈
   const restore = (data) => {
     setCourses(data.courses);
     setSettings(data.settings);
     setSim(data.sim);
     setCurriculum(data.curriculum);
+    setView(data.view);
   };
 
   // 저장된 정보 지우기: 처음 상태로 바꾸면 저장소에도 그대로 저장됨
@@ -72,6 +74,7 @@ function App() {
     const empty = getEmptyData();
     setCourses(empty.courses);
     setSim(empty.sim);
+    setView(empty.view); // 접어 둔 학기에 새 성적을 넣으면 안 보이니까 모두 펼침
     setReceived({});
   };
   const clearAll = () => {
@@ -91,7 +94,14 @@ function App() {
         {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={move} />}
         {page === "settings" && <GuideNotice settings={settings} setSettings={setSettings} />}
         {page === "home" && (
-          <HomePage courses={courses} settings={settings} hasCurriculum={curriculum.length > 0} onMove={move} />
+          <HomePage
+            courses={courses}
+            settings={settings}
+            hasCurriculum={curriculum.length > 0}
+            view={view}
+            setView={setView}
+            onMove={move}
+          />
         )}
         {page === "grades" && (
           <GradesPage
@@ -103,6 +113,8 @@ function App() {
             received={received.grades}
             receiveCount={receiveCount}
             onImportDone={() => setReceived({})}
+            view={view}
+            setView={setView}
             onMove={move}
           />
         )}
@@ -120,6 +132,8 @@ function App() {
             received={received.curriculum}
             receiveCount={receiveCount}
             onImportDone={() => setReceived({})}
+            view={view}
+            setView={setView}
             onMove={move}
           />
         )}
@@ -129,7 +143,7 @@ function App() {
             onBack={back}
             settings={settings}
             setSettings={setSettings}
-            backupData={{ courses, settings, sim, curriculum }}
+            backupData={{ courses, settings, sim, curriculum, view }}
             onRestore={restore}
             onClearGrades={clearGrades}
             onClearAll={clearAll}

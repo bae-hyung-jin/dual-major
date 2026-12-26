@@ -61,7 +61,7 @@ function SimulatorPage({ courses, settings, sim, setSim, onMove }) {
         </div>
       </dl>
 
-      <h2 className="section-title">이번 학기 과목</h2>
+      <h2 className="section-title" id="this-semester">이번 학기 과목</h2>
       <p className="hint">
         성적 화면에서 &ldquo;성적 미정&rdquo;으로 넣은 과목이 나와요. 여기서 고른 성적은 연습용이라 진짜 성적은 안 바뀌어요.
       </p>
@@ -90,7 +90,7 @@ function SimulatorPage({ courses, settings, sim, setSim, onMove }) {
               <GradePicker name={c.name} value={c.grade} grades={GRADES} onChange={(grade) => setExtraGrade(c.id, grade)} />
               <button
                 type="button"
-                className="delete-btn"
+                className="delete-btn row-btn"
                 aria-label={`${c.name} 가상 과목 삭제`}
                 onClick={() => setSim({ ...sim, extra: sim.extra.filter((x) => x.id !== c.id) })}
               >
@@ -140,7 +140,7 @@ function SimulatorPage({ courses, settings, sim, setSim, onMove }) {
         </>
       )}
 
-      <h2 className="section-title">목표 평점</h2>
+      <h2 className="section-title" id="target">목표 평점</h2>
       <TargetGpa
         target={sim.target}
         remaining={sim.remaining}
@@ -149,7 +149,7 @@ function SimulatorPage({ courses, settings, sim, setSim, onMove }) {
         getNeeded={(remaining, target) => getNeededAverage(after, remaining, target)}
       />
 
-      <h2 className="section-title">상대평가 A 인원</h2>
+      <h2 className="section-title" id="cut">상대평가 A 인원</h2>
       <CutCalculator />
     </>
   );

@@ -19,15 +19,19 @@ function AreaProgress({ courses, settings }) {
         pending={getPendingCredits(courses)}
         required={getRequired(settings, "총학점")}
       />
-      {areas.map((name) => (
-        <ProgressRow
-          key={name}
-          name={name}
-          earned={getAreaCredits(courses, name)}
-          pending={getPendingCredits(courses.filter((c) => c.area.startsWith(name)))}
-          required={getRequired(settings, name)}
-        />
-      ))}
+      {areas.map((name) => {
+        const list = courses.filter((c) => c.area.startsWith(name));
+        return (
+          <ProgressRow
+            key={name}
+            name={name}
+            earned={getAreaCredits(courses, name)}
+            pending={getPendingCredits(list)}
+            required={getRequired(settings, name)}
+            courses={list}
+          />
+        );
+      })}
       {freeCredits > 0 && <p className="hint">일반선택 {freeCredits}학점은 졸업 전체에만 들어가요.</p>}
       {hiddenCredits > 0 && (
         <p className="hint">복수전공으로 표시된 {hiddenCredits}학점은 졸업 전체에만 들어가요.</p>

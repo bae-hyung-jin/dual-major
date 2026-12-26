@@ -18,7 +18,7 @@ function SettingsPage({
   return (
     <>
       <button type="button" className="sub-btn" onClick={onBack}>← {getPageLabel(backTo)} 화면으로 돌아가기</button>
-      <h2 className="section-title">내 전공</h2>
+      <h2 className="section-title" id="my-major">내 전공</h2>
       <div className="type-row">
         {TYPES.map(([value, label, hint]) => (
           <label key={value} className={settings.majorType === value ? "type active" : "type"}>
@@ -39,7 +39,7 @@ function SettingsPage({
         onApplyGuide={onApplyGuide}
         onMove={onMove}
       />
-      <details className="import">
+      <details className="import" id="credits">
         <summary>필요 학점 직접 고치기</summary>
         <SettingsForm settings={settings} setSettings={setSettings} />
       </details>

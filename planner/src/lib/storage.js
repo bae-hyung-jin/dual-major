@@ -5,6 +5,7 @@ import { MULTIMEDIA_CURRICULUM, MULTIMEDIA_MAJOR } from "../data/presets.js";
 import { makeItem } from "./curriculum.js";
 import { cleanGuide } from "./guide.js";
 import { normalizeSim } from "./simulate.js";
+import { normalizeView } from "./view.js";
 
 // 원본 앱은 "courses"를 씀. 같은 주소(localhost:5173)에서 켜도 원본 데이터를
 // 건드리지 않도록 앞에 이름을 붙여서 따로 저장함
@@ -61,12 +62,13 @@ const EXAMPLE_CODES = new Set(MULTIMEDIA_CURRICULUM.map((c) => c.code));
 const makeSavedItem = (raw) =>
   makeItem(raw && raw.major === undefined && EXAMPLE_CODES.has(raw.code) ? { ...raw, major: MULTIMEDIA_MAJOR } : raw);
 
-// 앱이 저장하는 네 가지와 각각을 맞추는 함수
+// 앱이 저장하는 다섯 가지와 각각을 맞추는 함수
 const CLEANERS = {
   courses: (saved) => cleanList(saved, makeCourse),
   settings: cleanSettings,
   sim: normalizeSim,
   curriculum: (saved) => cleanList(saved, makeSavedItem),
+  view: normalizeView,
 };
 
 // 아무것도 안 넣은 처음 상태

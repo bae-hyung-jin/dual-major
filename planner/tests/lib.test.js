@@ -6,7 +6,7 @@ import {
   getAreaCredits, getCreditsToGraduate, getEarnedCredits, getGeCredits, getGpa, getPercent, groupBySemester, normalizeGrade, parseCredit,
 } from "../src/lib/calc.js";
 import { assumePassed, findOldRetakes, findRetakable, makeCourse, mergeCourses } from "../src/lib/course.js";
-import { getNextStep, getPageLabel, readPlace } from "../src/lib/pages.js";
+import { PAGES, getNextStep, getPageLabel, readPlace } from "../src/lib/pages.js";
 import {
   editItem, getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText, splitByMajor, tagMajor,
 } from "../src/lib/curriculum.js";
@@ -17,6 +17,7 @@ import { getAppUrl, listenForBookmark, makeBookmarklet, PORTAL_ORIGIN, SCHOOL_OR
 import { pickItems, readCurriculumPayload } from "../src/lib/curriculumImport.js";
 import { parsePortalData, parsePortalJson } from "../src/lib/portalImport.js";
 import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/lib/simulate.js";
+import { isFolded, normalizeView, toggleFold } from "../src/lib/view.js";
 import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
 
 const course = (name, credit, grade, area, more) => makeCourse({ name, credit, grade, area, ...more });
@@ -305,7 +306,7 @@ test("교과과정표 고치기와 대치과목", () => {
 });
 
 test("백업 파일: 저장했다가 되살리면 그대로, 다른 파일은 거절", () => {
-  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(MULTIMEDIA_CURRICULUM[0])] };
+  const data = { courses: [course("가", 3, "A", "주전공", late)], settings: load("settings"), sim: normalizeSim({ target: "3.8" }), curriculum: [makeItem(MULTIMEDIA_CURRICULUM[0])], view: { hideDone: true, folded: ["grades:2025-10"] } };
   data.settings.majorType = "single";
   assert.deepEqual(parseBackup(makeBackup(data)), data);
   assert.equal(parseBackup('{"courses":[]}'), null);
@@ -511,4 +512,22 @@ test("학과 홈페이지 주소: 2026년 학과는 모두 있고, 이름이 비
   assert.equal(page("비전학부 바이오코스메틱전공"), null);
   const missing = APP_GUIDE.years.find((y) => y.year === "2026").departments.map((d) => d.name).filter((n) => !page(n));
   assert.deepEqual(missing.filter((n) => !/^비전학부|^자유전공학부$/.test(n)), []);
+});
+
+test("보기 설정: 접었다 펼치기, 이상한 값은 모두 펼침", () => {
+  const start = normalizeView(null);
+  assert.deepEqual(start, { hideDone: false, folded: [] });
+  const folded = toggleFold(start, "grades:2025-10");
+  assert.ok(isFolded(folded, "grades:2025-10"));
+  assert.ok(!isFolded(folded, "grades:2025-20"));
+  assert.deepEqual(toggleFold(folded, "grades:2025-10"), start);
+  assert.deepEqual(normalizeView({ hideDone: "네", folded: ["가", 3, null] }), { hideDone: false, folded: ["가"] });
+  assert.deepEqual(normalizeView({ folded: "가" }).folded, []);
+});
+
+test("메뉴: 하위 메뉴의 자리가 화면마다 겹치지 않고 비어 있지 않음", () => {
+  for (const page of PAGES) {
+    assert.ok(page.sections.length >= 2);
+    assert.equal(new Set(page.sections.map((s) => s.id)).size, page.sections.length);
+  }
 });
