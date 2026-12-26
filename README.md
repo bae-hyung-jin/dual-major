@@ -2,7 +2,7 @@
 
 평균 평점만이 아니라 **졸업까지 영역별로 몇 학점이 남았는지** 보여 주는 학점계산기예요.
 
-👉 [바로 써 보기](https://seowon-credit.vercel.app)
+👉 [바로 써 보기](https://seowon-credit-planner.vercel.app)
 
 ## 왜 만들었나
 
