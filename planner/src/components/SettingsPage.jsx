@@ -12,7 +12,7 @@ const TYPES = [
 
 // 설정: 내 전공(단수·복수전공, 학과, 필요 학점)과 저장된 내 정보(파일, 지우기). 바꾸는 즉시 저장됨
 function SettingsPage({
-  settings, setSettings, backupData, onRestore, onClearGrades, onClearAll, onApplyGuide, onAddItems, onMove,
+  settings, setSettings, backupData, onRestore, onClearGrades, onClearAll, onApplyGuide, onAddItems,
   backTo, onBack,
 }) {
   return (
@@ -33,12 +33,7 @@ function SettingsPage({
           </label>
         ))}
       </div>
-      <DepartmentPanel
-        settings={settings}
-        courseCount={backupData.courses.length}
-        onApplyGuide={onApplyGuide}
-        onMove={onMove}
-      />
+      <DepartmentPanel settings={settings} onApplyGuide={onApplyGuide} />
       <details className="import" id="credits">
         <summary>필요 학점 직접 고치기</summary>
         <SettingsForm settings={settings} setSettings={setSettings} />

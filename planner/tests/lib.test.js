@@ -5,10 +5,11 @@ import { beforeEach, test } from "node:test";
 import vm from "node:vm";
 import { makeReader, toAscii } from "../scripts/my-import.mjs";
 import {
-  getAreaCredits, getCreditsToGraduate, getEarnedCredits, getGeCredits, getGpa, getPercent, groupBySemester, normalizeGrade, parseCredit,
+  getAreaCredits, getCreditsToGraduate, getEarnedCredits, getGeCredits, getGpa, getGraduationShare, getPercent, groupBySemester,
+  normalizeGrade, parseCredit,
 } from "../src/lib/calc.js";
 import { assumePassed, findOldRetakes, findRetakable, makeCourse, mergeCourses } from "../src/lib/course.js";
-import { PAGES, getNextStep, getPageLabel, readPlace } from "../src/lib/pages.js";
+import { PAGES, getNextAction, getPageLabel, getSteps, readPlace } from "../src/lib/pages.js";
 import {
   editItem, getItemStatus, groupItems, makeItem, mergeItems, normalizeKind, parseCurriculumText, splitByMajor, tagMajor,
 } from "../src/lib/curriculum.js";
@@ -25,7 +26,7 @@ import { getMaxACount, getNeededAverage, normalizeSim, simulate } from "../src/l
 import { getExtraRows, normalizeExtra, readExtraPayload } from "../src/lib/extra.js";
 import { addReadyItems, findEmptied } from "../src/lib/ready.js";
 import { isFolded, normalizeView, toggleFold, SHOWS } from "../src/lib/view.js";
-import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
+import { getEmptyData, load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
 import { POST as adminPost } from "../api/admin.js";
 import { GET as curriculumGet } from "../api/curriculum.js";
 import { describeAdminError, getAdminCurriculumTargets } from "../src/lib/adminClient.js";
@@ -503,13 +504,51 @@ test("방문 기록: 모르는 화면이면 메인, 온 곳도 아는 화면만"
   assert.deepEqual(readPlace({ page: "requirements", from: "home" }), { page: "home", from: null });
 });
 
-test("다음 단계: 학과 → 성적 → 남은 학점, 순서를 바꿔 시작해도 이어짐", () => {
-  assert.equal(getNextStep("settings", false, 0), null);
-  assert.equal(getNextStep("settings", true, 0).page, "grades");
-  assert.equal(getNextStep("settings", true, 5).page, "home");
-  assert.equal(getNextStep("grades", true, 0), null);
-  assert.equal(getNextStep("grades", false, 5).page, "settings");
-  assert.equal(getNextStep("grades", true, 5).page, "home");
+test("진행 단계: 지금 할 단계는 하나뿐이고, 순서를 바꿔 시작해도 이어짐", () => {
+  const states = (...args) => getSteps(...args).map((step) => step.state).join(" ");
+  assert.equal(states("home", false, 0), "now wait wait wait");
+  assert.equal(states("settings", true, 0), "done now wait wait");
+  assert.equal(states("grades", false, 5), "now done wait wait"); // 성적부터 넣은 사람
+  assert.equal(states("home", true, 5), "done done now open");
+  assert.equal(states("curriculum", true, 5), "done done done now");
+  assert.equal(states("simulator", true, 5), "done done done now");
+  for (const { id } of PAGES) {
+    for (const hasMajor of [false, true]) {
+      for (const count of [0, 5]) {
+        assert.equal(getSteps(id, hasMajor, count).filter((step) => step.state === "now").length, 1);
+      }
+    }
+  }
+});
+
+test("다음에 할 일: 이미 그 화면이면 버튼 없이 안내만, 갈 곳은 늘 다른 화면", () => {
+  assert.equal(getNextAction("home", false, 0).page, "settings");
+  assert.equal(getNextAction("settings", false, 0).page, undefined);
+  assert.equal(getNextAction("settings", true, 0).page, "grades");
+  assert.equal(getNextAction("grades", true, 0).page, undefined);
+  assert.equal(getNextAction("grades", false, 5).page, "settings");
+  assert.equal(getNextAction("grades", true, 5).page, "home");
+  assert.equal(getNextAction("home", true, 5).page, "curriculum");
+  assert.equal(getNextAction("simulator", true, 5), null);
+  for (const { id } of PAGES) assert.notEqual(getNextAction(id, true, 5)?.page, id);
+});
+
+test("졸업까지 얼마나 왔는지: 셋을 더하면 졸업 학점이고, 남은 학점은 계산과 같음", () => {
+  const { settings } = getEmptyData();
+  const double = { ...settings, majorType: "double" };
+  const make = (credit, grade, area) => makeCourse({ name: `${area}${credit}${grade}`, credit, grade, area });
+  const share = (courses) => {
+    const passed = assumePassed(courses);
+    const result = getGraduationShare(courses, passed, double);
+    assert.equal(result.done + result.pending + result.left, double.required.총학점);
+    assert.equal(result.left, getCreditsToGraduate(passed, double).credits);
+    return result;
+  };
+  assert.deepEqual(share([]), { done: 0, pending: 0, left: 130 });
+  assert.deepEqual(share([make(3, "A", "주전공"), make(3, "", "복수전공"), make(3, "F", "교양선택")]), { done: 3, pending: 3, left: 124 });
+  // 한 영역만 넘치게 들으면, 들은 학점을 다 세지 않음
+  const over = share([make(30, "A", "주전공"), make(30, "A", "주전공"), make(30, "A", "주전공")]);
+  assert.ok(over.done < 90);
 });
 
 test("교과과정표: 설정의 전공마다 나누고, 다른 학과 과목은 섞지 않음", () => {
