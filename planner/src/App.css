@@ -1233,6 +1233,9 @@ p + .file-btn {
   .sub-btn, .delete-btn {
     min-height: 44px;
   }
+  .contact-link {
+    padding: 11px 14px;
+  }
   .tabs button {
     min-height: 44px;
     padding: 8px 12px;
@@ -1394,6 +1397,66 @@ p + .file-btn {
 }
 .clear-footer .button-row {
   margin: 0;
+}
+/* 문의하기. 관리자 로그인 버튼과 헷갈리지 않게 따로 한 줄을 쓰고 파란 링크로 보여 줌 */
+.contact-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-basis: 100%;
+  margin-bottom: 4px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background-color: var(--accent-soft);
+}
+.contact-row p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.contact-row p > * {
+  display: block;
+}
+.contact-link {
+  flex: none;
+  padding: 9px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background-color: #fff;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.contact-link:hover {
+  background-color: var(--accent);
+  color: #fff;
+}
+.contact-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-basis: 100%;
+  margin: 8px 0;
+  font-size: 15px;
+}
+/* 안내와 닫기는 한 줄에, 문의하기는 그 아래 줄에 */
+.undo.wrap {
+  flex-wrap: wrap;
+}
+.undo.wrap > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.undo .contact-help {
+  margin: 0;
+}
+.contact-status {
+  flex-basis: 100%;
+}
+.contact-status:empty {
+  display: none;
 }
 .admin-box {
   margin: 12px 0 20px;

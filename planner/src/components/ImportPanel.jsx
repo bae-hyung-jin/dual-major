@@ -6,6 +6,7 @@ import { isPhone } from "../lib/device";
 import { parsePortalData, parsePortalJson } from "../lib/portalImport";
 import AdminImport from "./AdminImport";
 import BookmarkGuide from "./BookmarkGuide";
+import ContactHelp from "./ContactHelp";
 import ImportPreview from "./ImportPreview";
 import MethodTabs from "./MethodTabs";
 import PasteGuide from "./PasteGuide";
@@ -59,6 +60,7 @@ function ImportPanel({ courses, settings, majorType, received, onReceive, onAppl
           포털 탭과 연결되지 않았어요. 포털 화면의 상자에서 &ldquo;복사하기&rdquo;를 누르고 아래에 붙여 넣어 주세요.
         </p>
       )}
+      {disconnected && <ContactHelp place="성적" problem="북마크로 가져올 때 포털 탭과 연결되지 않았어요." />}
       <PasteGuide>
         <li><SchoolLink href={PORTAL_ORIGIN}>학교 포털</SchoolLink>에 로그인하고 성적조회 화면(학사서비스 &gt; 성적정보)을 열어요.</li>
       </PasteGuide>
@@ -73,6 +75,7 @@ function ImportPanel({ courses, settings, majorType, received, onReceive, onAppl
       />
       <button type="button" className="main-btn" onClick={() => setResult(prepare(parsePortalJson(text)))}>읽기</button>
       {result?.error && <p className="error" role="alert">{result.error}</p>}
+      {result?.error && <ContactHelp place="성적" problem="복사한 성적을 읽지 못했어요." />}
       <p className="hint">
         북마크를 눌렀을 때 나온 상자에서 &ldquo;복사하기&rdquo;를 누르고 여기에 붙여 넣어요. 북마크를 못 쓰면 포털 성적조회
         화면에서 F12의 Network 탭을 켜고, 학기를 고를 때 나오는 findGradeMastrDtlsStuList.do의 Response를 학기마다 복사해

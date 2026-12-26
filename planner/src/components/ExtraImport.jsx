@@ -1,4 +1,5 @@
 import { EXTRA_ITEMS, readExtraPayload } from "../lib/extra";
+import ContactHelp from "./ContactHelp";
 
 // 가져온 비교과를 확인하고 넣기. received = 북마크나 붙여 넣기로 가져온 것(연결이 끊겼으면 null)
 function ExtraImport({ received, onAdd, onDone }) {
@@ -6,9 +7,12 @@ function ExtraImport({ received, onAdd, onDone }) {
 
   if (items.length === 0) {
     return (
-      <p className="error" role="alert">
-        학교 화면과 연결되지 않았어요. 학교 화면의 상자에 적힌 숫자를 아래 &ldquo;직접 입력&rdquo;에 넣어 주세요.
-      </p>
+      <>
+        <p className="error" role="alert">
+          학교 화면과 연결되지 않았어요. 학교 화면의 상자에 적힌 숫자를 아래 &ldquo;직접 입력&rdquo;에 넣어 주세요.
+        </p>
+        <ContactHelp place="메인" problem="비교과를 가져올 때 학교 화면과 연결되지 않았어요." />
+      </>
     );
   }
 
