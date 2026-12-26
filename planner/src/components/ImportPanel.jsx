@@ -4,6 +4,7 @@ import { isGeneral } from "../lib/calc";
 import { findSameCourse } from "../lib/course";
 import { isPhone } from "../lib/device";
 import { parsePortalData, parsePortalJson } from "../lib/portalImport";
+import AdminImport from "./AdminImport";
 import BookmarkGuide from "./BookmarkGuide";
 import ImportPreview from "./ImportPreview";
 import MethodTabs from "./MethodTabs";
@@ -14,7 +15,7 @@ const appUrl = getAppUrl(window.location);
 
 // 성적 넣는 방법 세 가지: 북마크가 보내 줌, 복사해서 붙여 넣음, 직접 입력(children).
 // 앞의 두 가지는 미리보기를 거치고, "넣기"를 누르기 전에는 원래 과목 목록이 안 바뀜
-function ImportPanel({ courses, majorType, received, onApply, onDone, children }) {
+function ImportPanel({ courses, settings, majorType, received, onReceive, onApply, onDone, children }) {
   // 읽은 결과(parsePortalData가 돌려주는 모양)에 화면에서 쓸 것을 더함
   const prepare = (result) => ({
     ...result,
@@ -90,6 +91,7 @@ function ImportPanel({ courses, majorType, received, onApply, onDone, children }
         { id: "portal", name: "북마크 (PC)", content: <BookmarkGuide appUrl={appUrl} /> },
         { id: "paste", name: "붙여 넣기", content: paste },
         { id: "form", name: "직접 입력", content: children },
+        ...(onReceive ? [{ id: "admin", name: "관리자", content: <AdminImport settings={settings} onReceive={onReceive} /> }] : []),
       ]}
     />
   );

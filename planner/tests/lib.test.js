@@ -26,6 +26,9 @@ import { getExtraRows, normalizeExtra, readExtraPayload } from "../src/lib/extra
 import { addReadyItems, findEmptied } from "../src/lib/ready.js";
 import { isFolded, normalizeView, toggleFold } from "../src/lib/view.js";
 import { load, makeBackup, parseBackup, save } from "../src/lib/storage.js";
+import { POST as adminPost } from "../api/admin.js";
+import { describeAdminError, getAdminCurriculumTargets } from "../src/lib/adminClient.js";
+import { SchoolError, isAdminId, lockRsa, readCourses, readExtra, readGrades } from "../src/lib/adminSchool.js";
 
 const course = (name, credit, grade, area, more) => makeCourse({ name, credit, grade, area, ...more });
 
@@ -688,4 +691,169 @@ test("내 PC에서 가져온 성적과 비교과를 함께 읽음", async () => 
   const read = (code) => vm.runInNewContext(makeReader(code, "run"), {});
   const result = await read("const run = async () => { show(\"읽는 중\"); sendToApp({ message: { payload: 1 } }); };");
   assert.deepEqual({ ...result }, { payload: 1, note: "읽는 중" });
+});
+
+test("관리자 학번 확인과 API 접근 차단", async () => {
+  assert.equal(isAdminId("202200001", "202200001"), true);
+  assert.equal(isAdminId(" 202200002 ", "202200001, 202200002"), true);
+  assert.equal(isAdminId("202299999", "202200001"), false);
+  assert.equal(isAdminId("", "202200001"), false);
+  assert.equal(isAdminId("202200001", ""), false);
+
+  const prev = process.env.ADMIN_ID;
+  try {
+    delete process.env.ADMIN_ID;
+    const unconfigured = await adminPost(
+      new Request("https://seowon-credit-planner.vercel.app/api/admin", {
+        method: "POST",
+        headers: { origin: "https://seowon-credit-planner.vercel.app" },
+        body: JSON.stringify({ id: "202200001", password: "pw" }),
+      }),
+    );
+    assert.equal(unconfigured.status, 503);
+
+    process.env.ADMIN_ID = "202200001";
+    const crossOrigin = await adminPost(
+      new Request("https://seowon-credit-planner.vercel.app/api/admin", {
+        method: "POST",
+        headers: { origin: "https://evil.example" },
+        body: JSON.stringify({ id: "202200001", password: "pw" }),
+      }),
+    );
+    assert.equal(crossOrigin.status, 403);
+
+    const notAdmin = await adminPost(
+      new Request("https://seowon-credit-planner.vercel.app/api/admin", {
+        method: "POST",
+        headers: { origin: "https://seowon-credit-planner.vercel.app" },
+        body: JSON.stringify({ id: "202299999", password: "pw" }),
+      }),
+    );
+    assert.equal(notAdmin.status, 403);
+    assert.deepEqual(await notAdmin.json(), { error: "notAdmin" });
+  } finally {
+    if (prev === undefined) delete process.env.ADMIN_ID;
+    else process.env.ADMIN_ID = prev;
+  }
+
+  assert.match(describeAdminError({ error: "notAdmin" }), /관리자로 등록된 학번/);
+  const targets = getAdminCurriculumTargets({
+    majorType: "double",
+    guide: { year: "2022", major: "미디어콘텐츠학부 멀티미디어전공", second: "소프트웨어학부 컴퓨터공학전공" },
+  });
+  assert.deepEqual(targets.map((t) => t.path), ["/multimedia/9647/subview.do", "/computer/9992/subview.do"]);
+});
+
+test("관리자 포털·SEMS+·교과과정표 읽기 모의 시험", async () => {
+  // 작은 테스트용 RSA 키(p=257자리 대신 128비트 소수 곱)로 PKCS#1 v1.5 암·복호화 검증
+  const p = 170141183460469231731687303715884105757n;
+  const q = 170141183460469231731687303715884105773n;
+  const n = p * q;
+  const e = 65537n;
+  const phi = (p - 1n) * (q - 1n);
+  // 확장 유클리드 호제법으로 개인키 d 계산
+  let [oldR, r, oldS, s] = [e, phi, 1n, 0n];
+  while (r !== 0n) {
+    const quotient = oldR / r;
+    [oldR, r] = [r, oldR - quotient * r];
+    [oldS, s] = [s, oldS - quotient * s];
+  }
+  const d = ((oldS % phi) + phi) % phi;
+  const modPow = (base, exp, mod) => {
+    let out = 1n;
+    let b = base % mod;
+    let k = exp;
+    while (k > 0n) {
+      if (k & 1n) out = (out * b) % mod;
+      k >>= 1n;
+      b = (b * b) % mod;
+    }
+    return out;
+  };
+  const cipherHex = lockRsa("pw123!", n.toString(16), e.toString(16));
+  const plainHex = modPow(BigInt(`0x${cipherHex}`), d, n).toString(16).padStart(cipherHex.length, "0");
+  const plainBuf = Buffer.from(plainHex, "hex");
+  assert.equal(plainBuf[0], 0x00);
+  assert.equal(plainBuf[1], 0x02);
+  const sep = plainBuf.indexOf(0x00, 2);
+  assert.equal(plainBuf.subarray(sep + 1).toString("utf8"), "pw123!");
+
+  // 1) 포털 성적 모의 응답(학번·점수는 제외하고 필요한 칸만 남는지 확인)
+  const portalSend = async (_host, method, path) => {
+    if (path === "/por/ln") return { status: 200, setCookies: ["JSESSIONID=a; Path=/"], text: "" };
+    if (path === "/por/lgin" && method === "POST") return { status: 302, location: "/por/mn", setCookies: [], text: "" };
+    if (path === "/por/mn") return { status: 200, setCookies: [], text: "" };
+    if (path.startsWith("/com/SsoCtr/ssoLogin.do")) return { status: 200, setCookies: [], text: "" };
+    if (path.includes("findGradeTotalDtlsStuList.do")) {
+      return { status: 200, setCookies: [], text: JSON.stringify({ dsSgra251: [{ syy: "2022", smtCd: "10", acqsCdt: "3" }] }) };
+    }
+    if (path.includes("findGradeMastrDtlsStuList.do")) {
+      return {
+        status: 200,
+        setCookies: [],
+        text: JSON.stringify({
+          dsSgra211: [{ studNo: "202200001", score: 99, subjtCd: "755013", subjtNm: "웹개발", cmpsjCdt: 3, cmpsjGradeGrdCd: "A+", cmpsjDivCd: "01" }],
+        }),
+      };
+    }
+    throw new SchoolError("changed", path, 404);
+  };
+  const grades = await readGrades("202200001", "pw", portalSend);
+  assert.equal(grades.schoolCredits, 3);
+  assert.equal("studNo" in grades.dsSgra211[0], false);
+  assert.equal(grades.dsSgra211[0].subjtNm, "웹개발");
+
+  // 2) SEMS+ 비교과 모의 응답
+  const semsSend = async (_host, _method, path) => {
+    if (path.endsWith("loginView.do")) {
+      return { status: 200, setCookies: ["JSESSIONID=b; Path=/"], text: '<form id="submitForm"><input name="usrId" value=""/><input name="token" value=""/></form>' };
+    }
+    if (path.endsWith("rsaData.do")) {
+      return { status: 200, setCookies: [], text: JSON.stringify({ RSAModulus: n.toString(16), RSAExponent: e.toString(16) }) };
+    }
+    if (path.endsWith("loginSeowon.do")) {
+      return { status: 200, setCookies: [], text: JSON.stringify({ success: true, forwardUrl: "/client/main.do", menu: "M1" }) };
+    }
+    if (path === "/client/main.do") return { status: 200, setCookies: [], text: "" };
+    if (path.endsWith("myNcrCerti/mainView.do")) {
+      return {
+        status: 200,
+        setCookies: [],
+        text: "<div>민주시민 최소 1개 프로그램 이수 2개 이수 CUKI 마일리지 점수의 총합이 150점 이상 150점 / 210점</div>",
+      };
+    }
+    throw new SchoolError("changed", path, 404);
+  };
+  const extra = await readExtra("202200001", "pw", semsSend);
+  assert.deepEqual(extra.items, [
+    { name: "민주시민", required: 1, done: 2 },
+    { name: "CUKI 마일리지", required: 150, done: 210 },
+  ]);
+
+  // 3) 교과과정표 302 이동 및 글자 정리 모의 응답
+  const makeCourseHtml = (year, rowHtml) => `
+    <form method="post" action="/sbj/multimedia/45/list.do">
+      <input type="hidden" name="layout" value="abc%3D" />
+      <label for="findYear">멀티미디어학부 교과과정 검색할 년도 선택</label>
+      <select name="findYear">
+        <option value="2026" ${year === "2026" ? "selected" : ""}>2026년</option>
+        <option value="2022" ${year === "2022" ? "selected" : ""}>2022년</option>
+      </select>
+      <table><tr><th>학년</th><th>학기</th><th>이수구분</th><th>교과목명</th><th>학점</th></tr>${rowHtml}</table>
+    </form>`;
+  const courseSend = async (_host, method, path) => {
+    if (method === "GET" && path === "/multimedia/9647/subview.do") {
+      return { status: 200, setCookies: [], text: makeCourseHtml("2026", "<tr><td>1</td><td>1학기</td><td>전선</td><td>신규과목</td><td>3</td></tr>") };
+    }
+    if (method === "POST" && path === "/sbj/multimedia/45/list.do") {
+      return { status: 302, location: "https://www.seowon.ac.kr/multimedia/9647/subview.do?enc=123", setCookies: [], text: "" };
+    }
+    if (method === "GET" && path === "/multimedia/9647/subview.do?enc=123") {
+      return { status: 200, setCookies: [], text: makeCourseHtml("2022", "<tr><td>2</td><td>1</td><td>전필</td><td>ＨＴＭＬ５&amp;ＣＳＳ３ＩＩ</td><td>3</td></tr>") };
+    }
+    throw new SchoolError("changed", path, 404);
+  };
+  const foundCourses = await readCourses("/multimedia/9647/subview.do", "2022", courseSend, 0);
+  assert.equal(foundCourses.tables.length, 1);
+  assert.match(foundCourses.tables[0].text, /HTML5&CSS3\uff29\uff29|HTML5&CSS3/);
 });

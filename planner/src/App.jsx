@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Nav from "./components/Nav";
+import AdminImport from "./components/AdminImport";
 import ClearFooter from "./components/ClearFooter";
 import GuideNotice from "./components/GuideNotice";
 import HomePage from "./components/HomePage";
@@ -46,16 +47,20 @@ function App() {
   const [received, setReceived] = useState({});
   const [receiveCount, setReceiveCount] = useState(0);
   const [pasteError, setPasteError] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminNotice, setAdminNotice] = useState("");
 
   // 비교과는 메인에 있고, 나머지는 화면 이름과 같음
   const moveToImport = useCallback((kind) => move(kind === "extra" ? "home" : kind), [move]);
 
   // items = { 종류: 내용 }. 여러 가지면 첫째 것부터 확인함
   const receive = useCallback(
-    (items) => {
+    (items, warning = "") => {
       setReceived(items);
       setReceiveCount((count) => count + 1);
       setPasteError(false);
+      setAdminOpen(false);
+      setAdminNotice(warning);
       moveToImport(Object.keys(items)[0]);
     },
     [moveToImport],
@@ -148,6 +153,18 @@ function App() {
             <button type="button" className="sub-btn" onClick={() => setPasteError(false)}>닫기</button>
           </div>
         )}
+        {adminNotice && (
+          <div className="notice undo" role="alert">
+            <span>{adminNotice}</span>
+            <button type="button" className="sub-btn" onClick={() => setAdminNotice("")}>닫기</button>
+          </div>
+        )}
+        {adminOpen && (
+          <section className="panel admin-box" aria-label="관리자 가져오기">
+            <h2 className="list-title">관리자 성적·비교과 가져오기</h2>
+            <AdminImport settings={settings} onReceive={receive} onClose={() => setAdminOpen(false)} />
+          </section>
+        )}
         {page === "home" && <GuideNotice settings={settings} setSettings={setSettings} onMove={move} />}
         {page === "settings" && <GuideNotice settings={settings} setSettings={setSettings} />}
         {page === "home" && (
@@ -169,11 +186,13 @@ function App() {
           <GradesPage
             courses={courses}
             setCourses={setCourses}
+            settings={settings}
             majorType={settings.majorType}
             hasGuide={settings.guide !== null}
             generalList={settings.guide?.general}
             received={received.grades}
             receiveCount={receiveCount}
+            onReceive={receive}
             onImportDone={() => finishImport("grades")}
             view={view}
             setView={setView}
@@ -214,7 +233,16 @@ function App() {
             onMove={move}
           />
         )}
-        {page !== "settings" && <ClearFooter onMove={move} />}
+        <ClearFooter
+          showClear={page !== "settings"}
+          onMove={move}
+          onAdmin={() => {
+            setAdminOpen((open) => {
+              if (!open) window.scrollTo(0, 0);
+              return !open;
+            });
+          }}
+        />
       </main>
     </div>
   );

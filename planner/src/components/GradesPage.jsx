@@ -14,7 +14,7 @@ const EMPTY_COURSE = { ...getNowSemester(), name: "", credit: "", grade: "", are
 
 // 성적: 넣는 방법은 "성적 넣기" 상자 하나에 모여 있고, 그 아래에 합계와 학기별 성적이 나옴
 function GradesPage({
-  courses, setCourses, majorType, hasGuide, generalList, received, receiveCount, onImportDone, view, setView, onMove,
+  courses, setCourses, settings, majorType, hasGuide, generalList, received, receiveCount, onReceive, onImportDone, view, setView, onMove,
 }) {
   const [isOpen, setIsOpen] = useState(courses.length === 0);
   const [message, setMessage] = useState(""); // 방금 가져온 결과
@@ -62,8 +62,10 @@ function GradesPage({
           // 성적이 도착하면 key가 바뀌어서, 받은 성적으로 처음부터 다시 그려짐
           key={receiveCount}
           courses={courses}
+          settings={settings}
           majorType={majorType}
           received={received}
+          onReceive={onReceive}
           onApply={(incoming) => {
             setCourses(fillGeAreas(mergeCourses(courses, incoming), generalList));
             setIsOpen(false); // 다 넣었으니 접어서 결과가 바로 보이게
